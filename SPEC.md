@@ -30,8 +30,8 @@ ever.
 
 | Phase   | Content                                                                                |
 | ------- | -------------------------------------------------------------------------------------- |
-| 1 (MVP) | Decks, notes and cards, FSRS review, tags, CSV import, due counts and streak, settings |
-| 2       | Backup export/import to a single file, card browser with text search, daily reminder   |
+| 1 (MVP) | Decks, notes and cards, FSRS review, tags, paste import, due counts |
+| 2       | Backup export/import to a single file, card browser with text search, day streak, settings screen, CSV file import, daily reminder |
 | 3       | Audio: device text-to-speech and imported audio files on cards                         |
 | 4       | Phrases and hands-free listening playlists                                             |
 | 5       | Quizzes                                                                                |
@@ -50,19 +50,22 @@ Only the current phase is built. Later phases are described so the data model le
   (optional), note (optional), tags (zero or more).
 - **Card**: what gets scheduled. Every note always produces two cards, forward
   (front → back) and reverse (back → front), each with its own FSRS state.
-- **Tag**: free-form label on a note, shared across decks.
+- **Tag**: free-form label on a note, shared across decks. A tag is a single word (no
+  spaces) and is matched case-insensitively.
 
 ### 4.2 Screens
 
-- **Home**: list of decks with due and new counts, current day streak, add deck.
-- **Deck**: counts, Study button, list of notes with a tag filter, add note, import CSV,
+- **Home**: list of decks with due and new counts, add deck.
+- **Deck**: counts, Study button, list of notes with a tag filter, add note, paste import,
   deck settings (name, languages, new cards per day), delete deck with confirmation.
 - **Note editor**: create, edit and delete a note. Editing keeps scheduling history.
   Deleting removes both cards and their review logs, after confirmation.
 - **Review**: shows the prompt, tap to reveal the answer, then Again / Hard / Good / Easy,
   each labelled with its next interval. Example and note appear on the answer side.
   Ends with a short session summary.
-- **Settings**: theme (system / light / dark), default new cards per day.
+
+There is no settings screen in the MVP. The theme follows the phone's light or dark
+setting.
 
 ### 4.3 Review rules
 
@@ -72,24 +75,29 @@ Only the current phase is built. Later phases are described so the data model le
 - The two cards of one note are not introduced as new on the same day.
 - Scheduling uses ts-fsrs defaults (desired retention 0.9). Every grade stores the updated
   card state and a review log row in one transaction.
-- Streak: consecutive local calendar days with at least one review, derived from review logs.
 
-### 4.4 CSV import
+### 4.4 Paste import
 
-- File picked from the phone. UTF-8, header row required, delimiter auto-detected
-  (comma, semicolon or tab).
-- Columns: `front`, `back`, optional `example`, `note`, `tags` (tags separated by `;`).
-- Imports into a chosen deck. A preview shows rows to add, duplicates to skip (same front
-  and back already in the deck) and invalid rows before the user confirms.
+- The deck screen opens a free-text box where the user pastes or types rows in CSV
+  format, one note per line. No file is involved.
+- Columns in fixed order: front, back, then optional example, note and tags (tags
+  separated by spaces). A first row that names the columns (`front`, `back`, …) is
+  treated as a header and skipped.
+- The delimiter is auto-detected (tab, semicolon, comma or pipe) and can be changed in
+  the preview. A field wrapped in double quotes may contain the delimiter.
+- A preview shows rows to add, duplicates to skip (same front and back already in the
+  deck) and invalid rows (missing front or back) before the user confirms.
 - The whole import is one transaction: all valid rows are added or none are.
+- At most 2,000 rows per paste; longer input is rejected with a clear message.
 
 ### 4.5 MVP acceptance criteria
 
 - Everything works in airplane mode.
-- A note created by hand or by CSV yields two independently scheduled cards.
+- A note created by hand or by paste import yields two independently scheduled cards.
 - Grading a card changes its due date according to ts-fsrs and survives an app restart.
-- Home counts and streak match the database after reviews, edits and deletes.
-- Accented characters and non-Latin scripts round-trip through entry, CSV import and display.
+- Home counts match the database after reviews, edits and deletes.
+- Tags added by hand or by paste import can be used to filter a deck's notes.
+- Accented characters and non-Latin scripts round-trip through entry, paste import and display.
 - A deck with no languages set is fully usable.
 - Light and dark themes both render every screen legibly.
 
@@ -97,7 +105,11 @@ Only the current phase is built. Later phases are described so the data model le
 
 **Phase 2 — Safety and convenience.** Export all data to one file through the system
 share sheet, and import it back (replace all, after confirmation). Card browser with text
-search. Optional daily local notification at a chosen time, sent only if cards are due.
+search. Day streak on Home: consecutive local
+calendar days with at least one review, derived from review logs. Settings screen: theme
+override (system / light / dark) and default new cards per day. CSV file import, reusing
+the paste-import parser. Optional daily local notification at a chosen time, sent only if
+cards are due.
 
 **Phase 3 — Audio.** A speak button and optional auto-play on cards using device
 text-to-speech for any side whose deck language is set, with a clear message if the voice
@@ -148,10 +160,10 @@ IDs are UUID strings. Timestamps are integer epoch milliseconds in UTC.
 - `review_logs`: id, card_id, rating, reviewed_at, plus the ts-fsrs log fields
 - `tags`: id, name (unique, case-insensitive)
 - `note_tags`: note_id, tag_id
-- `settings`: key, value, updated_at
 
 Schema changes are numbered migrations tracked with `PRAGMA user_version`. Later phases
-add tables (media, phrases, playlists, quiz results, resources) without reshaping these.
+add tables (settings, media, phrases, playlists, quiz results, resources) without
+reshaping these.
 
 ## 7. Non-goals
 
@@ -161,5 +173,5 @@ structured grammar fields, bundled starter content, quizzes that affect scheduli
 ## 8. Privacy and logging
 
 No network requests in phases 1–6. Cloud save, when added, is opt-in and sends data only
-to the service the user chose. Logs never contain card text, imported file contents, raw database
+to the service the user chose. Logs never contain card text, pasted or imported content, raw database
 rows or raw exception payloads.
