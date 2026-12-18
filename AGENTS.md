@@ -37,11 +37,11 @@ StudyCorner is an offline-first Android (later iOS) app for language study. Read
 
 ## Testing and CI
 
-- Run lint, typecheck and tests before calling a task done. Report failures as they are.
+- Run lint, typecheck and tests before calling a task done.
 - Coverage: Jest enforces at least 80% (statements, branches, functions, lines); never lower the threshold or exclude files to pass. Every domain function and repository gets unit tests; every user flow in SPEC.md gets a Maestro flow.
 - CI runs lint, typecheck, Jest with coverage and all Maestro flows on every PR. Nothing merges while a check is red or skipped.
 - Never wait a fixed time in tests; wait for visible state or a retrying assertion.
-- Before merging to main, go through `docs/SECURITY_CHECKLIST.md` and state the result in the PR.
+- Before merging to main, go through `docs/SECURITY_CHECKLIST.md` and state the result in the PR. If the change touches an area listed in section 0 of `docs/THREAT_MODEL.md`, fill in its template in the PR too.
 - PRs: use `.github/pull_request_template.md`. Keep the summary in plain English, paste actual test/check results (leave unrun boxes unchecked with a short note), and flag anything outside the current SPEC.md phase.
 
 ## Dependencies
@@ -52,8 +52,8 @@ StudyCorner is an offline-first Android (later iOS) app for language study. Read
 ## Rules
 
 - Build only the current phase in SPEC.md; do not start later phases unasked. Update SPEC.md when a scope or behaviour decision changes; no change logs.
-- Offline only: no network calls, analytics or accounts. Cloud save and a web build come later (SPEC.md section 5); keep them possible by preferring Expo modules with web support and isolating Android-only APIs behind a small interface.
-- Schema changes go in a new numbered migration (`PRAGMA user_version`); never edit a migration that has already shipped. Multi-row writes run in a single transaction. IDs are UUID strings; timestamps are epoch milliseconds in UTC.
+- Offline only: no network calls, analytics or accounts. Keep cloud save and a web build possible (SPEC.md section 5).
+- Schema changes go in a new numbered migration (`PRAGMA user_version`); never edit a migration that has already shipped. Multi-row writes run in a single transaction.
 - All ts-fsrs calls go through `src/domain/scheduling`. Pass the current time in as an argument; do not call `Date.now()` inside domain code.
 - Never hard-code a language; use the deck's language tags. Use theme tokens, not literal colours; every screen must work in light and dark.
 - Logging: never log card text, file contents, raw rows or raw exceptions.
