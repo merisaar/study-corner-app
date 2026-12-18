@@ -1,0 +1,165 @@
+# StudyCorner — Product Spec
+
+## 1. Overview
+
+StudyCorner is a personal, offline-first study hub for Android (iPhone later). It works
+with any study material, and is designed with language learning especially in mind.
+No language is hard-coded: a deck can optionally declare a language for each side, which
+enables language features such as text-to-speech. Decks without languages work as plain
+study decks.
+
+Norwegian (Bokmål, `nb-NO`) is the first language the language features are built and
+tested against. Other languages are added by extending the language list, not by
+changing code paths.
+
+Single user. The local database on the device is the source of truth and the app never
+needs a connection to work. Optional cloud save and a web version are planned for later
+(section 5); until then there is no account, no server and no network use. No analytics,
+ever.
+
+## 2. Tech stack
+
+- React Native + Expo (latest stable SDK at scaffold time), TypeScript strict, Expo Router
+- expo-sqlite for storage (plain SQL behind a repository layer, no ORM)
+- ts-fsrs for spaced-repetition scheduling
+- Jest (jest-expo) + React Native Testing Library; Maestro for end-to-end tests
+- Development on a physical Android phone via Expo Go; Maestro runs against a debug
+  build on an Android emulator
+
+## 3. Phases
+
+| Phase   | Content                                                                                |
+| ------- | -------------------------------------------------------------------------------------- |
+| 1 (MVP) | Decks, notes and cards, FSRS review, tags, CSV import, due counts and streak, settings |
+| 2       | Backup export/import to a single file, card browser with text search, daily reminder   |
+| 3       | Audio: device text-to-speech and imported audio files on cards                         |
+| 4       | Phrases and hands-free listening playlists                                             |
+| 5       | Quizzes                                                                                |
+| 6       | Resource links                                                                         |
+| Later   | Optional cloud save, web version, iPhone release, full statistics, share-a-link-into-app |
+
+Only the current phase is built. Later phases are described so the data model leaves room.
+
+## 4. Phase 1 (MVP)
+
+### 4.1 Concepts
+
+- **Deck**: named collection with an optional front language and back language (BCP 47
+  tags, unset by default) and a new-cards-per-day limit (default 10).
+- **Note**: what the user types. Fields: front (required), back (required), example
+  (optional), note (optional), tags (zero or more).
+- **Card**: what gets scheduled. Every note always produces two cards, forward
+  (front → back) and reverse (back → front), each with its own FSRS state.
+- **Tag**: free-form label on a note, shared across decks.
+
+### 4.2 Screens
+
+- **Home**: list of decks with due and new counts, current day streak, add deck.
+- **Deck**: counts, Study button, list of notes with a tag filter, add note, import CSV,
+  deck settings (name, languages, new cards per day), delete deck with confirmation.
+- **Note editor**: create, edit and delete a note. Editing keeps scheduling history.
+  Deleting removes both cards and their review logs, after confirmation.
+- **Review**: shows the prompt, tap to reveal the answer, then Again / Hard / Good / Easy,
+  each labelled with its next interval. Example and note appear on the answer side.
+  Ends with a short session summary.
+- **Settings**: theme (system / light / dark), default new cards per day.
+
+### 4.3 Review rules
+
+- A session is per deck. Queue order: due cards (oldest due first), then new cards up to
+  the deck's daily limit. There is no cap on due reviews.
+- The daily new limit counts cards, not notes.
+- The two cards of one note are not introduced as new on the same day.
+- Scheduling uses ts-fsrs defaults (desired retention 0.9). Every grade stores the updated
+  card state and a review log row in one transaction.
+- Streak: consecutive local calendar days with at least one review, derived from review logs.
+
+### 4.4 CSV import
+
+- File picked from the phone. UTF-8, header row required, delimiter auto-detected
+  (comma, semicolon or tab).
+- Columns: `front`, `back`, optional `example`, `note`, `tags` (tags separated by `;`).
+- Imports into a chosen deck. A preview shows rows to add, duplicates to skip (same front
+  and back already in the deck) and invalid rows before the user confirms.
+- The whole import is one transaction: all valid rows are added or none are.
+
+### 4.5 MVP acceptance criteria
+
+- Everything works in airplane mode.
+- A note created by hand or by CSV yields two independently scheduled cards.
+- Grading a card changes its due date according to ts-fsrs and survives an app restart.
+- Home counts and streak match the database after reviews, edits and deletes.
+- Accented characters and non-Latin scripts round-trip through entry, CSV import and display.
+- A deck with no languages set is fully usable.
+- Light and dark themes both render every screen legibly.
+
+## 5. Later phases (outline)
+
+**Phase 2 — Safety and convenience.** Export all data to one file through the system
+share sheet, and import it back (replace all, after confirmation). Card browser with text
+search. Optional daily local notification at a chosen time, sent only if cards are due.
+
+**Phase 3 — Audio.** A speak button and optional auto-play on cards using device
+text-to-speech for any side whose deck language is set, with a clear message if the voice
+is not installed. Norwegian (`nb-NO`) is the first voice supported and verified on a
+real device.
+An imported audio file (mp3/m4a) can be attached to a note and takes priority over
+text-to-speech. Audio-first cards: the prompt is audio only.
+
+**Phase 4 — Phrases.** Phrases (text, translation, optional audio) grouped into playlists.
+Hands-free player: phrase audio, pause, translation, with repeat and adjustable
+pause length. Any phrase can be converted into a note. Background playback will likely
+need a development build instead of Expo Go.
+
+**Phase 5 — Quizzes.** Built from a deck or playlist: multiple choice (distractors from the
+same deck), type the answer (lenient on case and punctuation), listening quiz, matching
+pairs. Quizzes keep their own scores and never change FSRS scheduling.
+
+**Phase 6 — Resource links.** Title, URL, optional note, tags. Opens in the browser.
+
+**Later — Cloud save and web.** Both are optional and off by default; the app stays fully
+usable offline without them.
+
+- _Cloud save_ comes in two steps. First, saving the Phase 2 backup file to a cloud
+  location and restoring from it. Second, real sync between devices, which adds deletion
+  tracking by migration and a rule for conflicting edits.
+- _Web version_ is the same Expo codebase built for the browser. A browser has its own
+  separate storage, so the web version is mainly useful once cloud save exists.
+- The service behind cloud save (own backend or a hosted one) is not decided yet.
+
+To keep both possible, phases 1–6 follow these constraints:
+
+- IDs are UUIDs generated on the device, never auto-increment numbers.
+- Every table whose rows can change carries `updated_at`; `review_logs` is append-only.
+- All storage access goes through the repository layer, and domain logic has no platform
+  imports, so storage can be swapped or shared with a web build.
+- Prefer Expo modules that also support web. A feature that needs an Android-only API is
+  isolated behind a small interface so the web build can replace or hide it.
+
+## 6. Data model (Phase 1)
+
+IDs are UUID strings. Timestamps are integer epoch milliseconds in UTC.
+
+- `decks`: id, name, front_lang (nullable), back_lang (nullable), new_per_day, created_at,
+  updated_at
+- `notes`: id, deck_id, front, back, example, note, created_at, updated_at
+- `cards`: id, note_id, direction (`forward` | `reverse`), due, updated_at, plus the
+  ts-fsrs card state fields as the library returns them
+- `review_logs`: id, card_id, rating, reviewed_at, plus the ts-fsrs log fields
+- `tags`: id, name (unique, case-insensitive)
+- `note_tags`: note_id, tag_id
+- `settings`: key, value, updated_at
+
+Schema changes are numbered migrations tracked with `PRAGMA user_version`. Later phases
+add tables (media, phrases, playlists, quiz results, resources) without reshaping these.
+
+## 7. Non-goals
+
+Multiple users or shared decks, Anki `.apkg` import, voice recording, nested decks,
+structured grammar fields, bundled starter content, quizzes that affect scheduling.
+
+## 8. Privacy and logging
+
+No network requests in phases 1–6. Cloud save, when added, is opt-in and sends data only
+to the service the user chose. Logs never contain card text, imported file contents, raw database
+rows or raw exception payloads.
