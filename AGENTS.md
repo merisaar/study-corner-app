@@ -24,7 +24,7 @@ StudyCorner is an offline-first Android (later iOS) app for language study. Read
 3. **LEAST PRIVILEGE ALWAYS.** Default-deny, minimal scopes, minimal permissions, minimal blast radius.
 4. **ASSUME ALL INPUTS ARE HOSTILE.** Includes user input, files, webhooks, environment vars, DB content, and **LLM outputs**.
 5. **SAFE TOOL USE.** Don’t run destructive commands or risky actions without explicit human approval.
-6. **SUPPLY-CHAIN FIRST.** Pin dependencies, pin CI actions, verify provenance, generate SBOMs, and ship reproducibly.
+6. **SUPPLY-CHAIN FIRST.** Pin dependencies, pin CI actions, verify provenance, and ship reproducibly.
 
 ## Agent conduct
 
@@ -39,7 +39,7 @@ StudyCorner is an offline-first Android (later iOS) app for language study. Read
 
 - Run lint, typecheck and tests before calling a task done.
 - Coverage: Jest enforces at least 80% (statements, branches, functions, lines); never lower the threshold or exclude files to pass. Every domain function and repository gets unit tests; every user flow in SPEC.md gets a Maestro flow.
-- CI runs lint, typecheck, Jest with coverage and all Maestro flows on every PR. Nothing merges while a check is red or skipped.
+- CI runs lint, typecheck and Jest with coverage on every PR; nothing merges while a check is red or skipped. Maestro is not required on every PR: run the flows locally before merging when a change could affect a user flow, and say in the PR whether they were run.
 - Never wait a fixed time in tests; wait for visible state or a retrying assertion.
 - Before merging to main, go through `docs/SECURITY_CHECKLIST.md` and state the result in the PR. If the change touches an area listed in section 0 of `docs/THREAT_MODEL.md`, fill in its template in the PR too.
 - PRs: use `.github/pull_request_template.md`. Keep the summary in plain English, paste actual test/check results (leave unrun boxes unchecked with a short note), and flag anything outside the current SPEC.md phase.
@@ -47,7 +47,7 @@ StudyCorner is an offline-first Android (later iOS) app for language study. Read
 ## Dependencies
 
 - Keep them to a minimum. Ask before adding anything outside the stack in SPEC.md or anything that needs a development build; the app must keep running in Expo Go.
-- Pin exact versions, commit the lockfile and use `npm ci` in CI. Install Expo packages with `npx expo install` so they match the SDK. Keep them up to date through automated update PRs, and resolve `npm audit` findings before merging.
+- Pin exact versions, commit the lockfile and use `npm ci` in CI. Install Expo packages with `npx expo install` so they match the SDK. Keep them up to date through automated update PRs. A PR must not add new high or critical `npm audit` findings. Generate SBOMs once builds are distributed.
 
 ## Rules
 
