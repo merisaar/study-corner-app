@@ -1,0 +1,199 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { renderRouter } from 'expo-router/testing-library';
+
+import * as notes from '../../db/notes';
+
+// New decks start with Norwegian (Bokmål) on the front and English on the back.
+const FRONT = 'Front · Norwegian (Bokmål), required';
+const BACK = 'Back · English, required';
+
+/** Creates the deck "Norsk"; the card editor then opens on top of it. */
+async function createDeck() {
+  await renderRouter('./app');
+  await fireEvent.press(await screen.findByRole('button', { name: 'Create your first deck' }));
+  await fireEvent.changeText(await screen.findByLabelText('Name, required'), 'Norsk');
+  await fireEvent.press(screen.getByRole('button', { name: 'Create deck' }));
+  return screen.findByLabelText(FRONT);
+}
+
+async function fillCard(fields: { front: string; back: string; example?: string; tags?: string }) {
+  await fireEvent.changeText(await screen.findByLabelText(FRONT), fields.front);
+  await fireEvent.changeText(screen.getByLabelText(BACK), fields.back);
+  if (fields.example) await fireEvent.changeText(screen.getByLabelText('Example'), fields.example);
+  if (fields.tags) await fireEvent.changeText(screen.getByLabelText('Tags'), fields.tags);
+}
+
+/** Saves the cards one after another in the open editor, then closes it. */
+async function saveCards(...list: { front: string; back: string; tags?: string }[]) {
+  for (const fields of list) {
+    await fillCard(fields);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save card' }));
+    await screen.findByText('Card saved', { includeHiddenElements: true });
+  }
+  await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+}
+
+async function openMenuItem(item: string) {
+  await fireEvent.press(await screen.findByRole('button', { name: 'More actions for Norsk' }));
+  await fireEvent.press(screen.getByRole('button', { name: item }));
+}
+
+/** Creates a deck with these cards and opens its Cards list. */
+async function openCards(...list: { front: string; back: string; tags?: string }[]) {
+  await createDeck();
+  await saveCards(...list);
+  await openMenuItem('Cards');
+  await screen.findByRole('button', { name: 'Add cards' });
+}
+
+describe('adding cards', () => {
+  it('opens the card editor as soon as a deck is created', async () => {
+    const front = await createDeck();
+
+    expect(screen.getByRole('header', { name: 'New card' })).toBeOnTheScreen();
+    expect(front.props.autoFocus).toBe(true);
+    expect(screen.getByLabelText(BACK)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Save card' })).toBeDisabled();
+  });
+
+  it('keeps Save card disabled until front and back have text', async () => {
+    await createDeck();
+    const save = screen.getByRole('button', { name: 'Save card' });
+
+    await fireEvent.changeText(screen.getByLabelText(FRONT), 'hus');
+    expect(save).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText(BACK), '  ');
+    expect(save).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText(BACK), 'house');
+    expect(save).toBeEnabled();
+  });
+
+  it('stays open and clears the form after each save', async () => {
+    await createDeck();
+    await fillCard({ front: 'blåbær', back: 'blueberry', example: 'Jeg liker blåbær.' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Save card' }));
+
+    expect(await screen.findByText('Card saved', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen).toHavePathnameWithParams(expect.stringMatching(/\/notes\/new$/));
+    expect(screen.getByLabelText(FRONT).props.value).toBe('');
+    expect(screen.getByLabelText('Example').props.value).toBe('');
+  });
+
+  it('shows the flashcard placeholder on a deck with cards', async () => {
+    await createDeck();
+
+    await saveCards({ front: 'hus', back: 'house' });
+
+    expect(await screen.findByText('Flashcards coming soon')).toBeOnTheScreen();
+  });
+
+  it('adds more cards from the deck’s ⋯ menu', async () => {
+    await createDeck();
+    await saveCards({ front: 'hus', back: 'house' });
+    await screen.findByText('Flashcards coming soon');
+
+    await openMenuItem('Add cards');
+    await saveCards({ front: 'bil', back: 'car' });
+    await openMenuItem('Cards');
+
+    expect(await screen.findByText('bil')).toBeOnTheScreen();
+    expect(screen.getByText('hus')).toBeOnTheScreen();
+  });
+
+  it('says so and keeps the text when saving fails', async () => {
+    jest.spyOn(notes, 'createNote').mockRejectedValueOnce(new Error('disk full'));
+    await createDeck();
+    await fillCard({ front: 'hus', back: 'house' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Save card' }));
+
+    expect(await screen.findByText('Could not save the card. Please try again.')).toBeOnTheScreen();
+    expect(screen.getByLabelText(FRONT).props.value).toBe('hus');
+  });
+
+  it('asks before discarding a typed card', async () => {
+    await createDeck();
+    await fillCard({ front: 'hus', back: 'house' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText(FRONT).props.value).toBe('hus');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Discard' }));
+
+    expect(await screen.findByText('No cards yet')).toBeOnTheScreen();
+  });
+});
+
+describe('the Cards list', () => {
+  it('lists cards with their tags and filters by tag', async () => {
+    await openCards(
+      { front: 'hus', back: 'house', tags: 'noun A1' },
+      { front: 'løpe', back: 'run', tags: 'verb' },
+    );
+
+    expect(screen.getByText('house')).toBeOnTheScreen();
+    expect(screen.getByText('#A1 #noun')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByLabelText('Tag filter: verb'));
+    expect(await screen.findByText('løpe')).toBeOnTheScreen();
+    expect(screen.queryByText('hus')).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText('Tag filter: All'));
+    expect(await screen.findByText('hus')).toBeOnTheScreen();
+  });
+
+  it('edits a card and returns to the list', async () => {
+    await openCards({ front: 'hus', back: 'house', tags: 'noun' });
+
+    await fireEvent.press(screen.getByText('hus'));
+    expect(await screen.findByRole('header', { name: 'Edit card' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Tags').props.value).toBe('noun');
+    await fireEvent.changeText(screen.getByLabelText(BACK), 'a house');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('a house')).toBeOnTheScreen();
+    expect(screen).toHavePathnameWithParams(expect.stringMatching(/\/cards$/));
+  });
+
+  it('opens Edit card from a card’s ⋯ menu', async () => {
+    await openCards({ front: 'hus', back: 'house' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'More actions for hus' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit card' }));
+
+    expect(await screen.findByRole('header', { name: 'Edit card' })).toBeOnTheScreen();
+  });
+
+  it('deletes a card after confirmation', async () => {
+    await openCards({ front: 'hus', back: 'house' }, { front: 'bil', back: 'car' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'More actions for hus' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete card' }));
+    expect(
+      screen.getByText('“hus” and its review history will be deleted. This cannot be undone.'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete card' }));
+
+    expect(await screen.findByText('bil')).toBeOnTheScreen();
+    expect(screen.queryByText('hus')).toBeNull();
+  });
+
+  it('says so when a card link points at a missing card', async () => {
+    await renderRouter('./app', { initialUrl: '/notes/missing' });
+
+    expect(await screen.findByText('This card no longer exists.')).toBeOnTheScreen();
+  });
+
+  it('says so when a deck link points at a missing deck', async () => {
+    await renderRouter('./app', { initialUrl: '/decks/missing/notes/new' });
+    expect(await screen.findByText('This deck no longer exists.')).toBeOnTheScreen();
+  });
+
+  it('says so when the Cards link points at a missing deck', async () => {
+    await renderRouter('./app', { initialUrl: '/decks/missing/cards' });
+    expect(await screen.findByText('This deck no longer exists.')).toBeOnTheScreen();
+  });
+});

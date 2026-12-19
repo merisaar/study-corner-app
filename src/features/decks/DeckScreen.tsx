@@ -1,8 +1,10 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { NoCards } from '../notes/DeckNotesList';
+import { useDeckNotes } from '../notes/useNotes';
+
 import { languageName } from '../../domain/languages';
-import { Button } from '../../ui/Button';
 import { useTheme } from '../../ui/theme';
 import { DeckMenu } from './DeckMenu';
 import { MissingDeck } from './MissingDeck';
@@ -23,7 +25,7 @@ export function DeckScreen() {
       : null;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.bg }]}>
+    <View style={[styles.screen, { backgroundColor: colors.bg }]}>
       <Stack.Screen
         options={{
           title: deck.name,
@@ -47,31 +49,32 @@ export function DeckScreen() {
           headerRight: () => <DeckMenu deck={deck} onDeleted={() => router.back()} />,
         }}
       />
-      <Text style={[styles.title, { color: colors.text }]}>No notes yet</Text>
+      <DeckSummary deckId={deck.id} />
+    </View>
+  );
+}
+
+/** Placeholder for the flashcard view, which arrives with review in the next Phase 1 PR. */
+function DeckSummary({ deckId }: { deckId: string }) {
+  const { colors } = useTheme();
+  const [data] = useDeckNotes(deckId, null);
+
+  if (data === undefined) return null;
+  if (data.notes.length === 0) return <NoCards deckId={deckId} />;
+
+  return (
+    <View style={styles.summary}>
+      <Text style={[styles.placeholder, { color: colors.text }]}>Flashcards coming soon</Text>
       <Text style={[styles.hint, { color: colors.textMuted }]}>
-        Add your first note to start building cards.
+        Studying arrives in the next update. Add or edit cards from the ⋯ menu.
       </Text>
-      <View style={styles.action}>
-        {/* Notes and paste import arrive in the next Phase 1 PRs. */}
-        <Button
-          label="+  Add first note"
-          onPress={() => {}}
-          disabled
-          accessibilityHint="Coming in the next update"
-        />
-      </View>
-      <Text style={[styles.hint, { color: colors.textMuted }]}>or Paste import</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-    gap: 8,
   },
   headerTitle: {
     alignItems: 'center',
@@ -83,18 +86,19 @@ const styles = StyleSheet.create({
   languages: {
     fontSize: 14,
   },
-  title: {
+  summary: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+    gap: 8,
+  },
+  placeholder: {
     fontSize: 22,
     fontWeight: '600',
-    textAlign: 'center',
   },
   hint: {
     fontSize: 15,
     textAlign: 'center',
-  },
-  action: {
-    alignSelf: 'stretch',
-    marginTop: 16,
-    marginBottom: 4,
   },
 });

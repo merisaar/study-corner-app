@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text } from 'react-native';
 
 import { useRepoContext } from '../../db/DatabaseProvider';
@@ -10,8 +10,15 @@ import { useTheme } from '../../ui/theme';
 
 type Sheet = 'menu' | 'confirm' | null;
 
-/** The ⋯ button for a deck, with Edit and Delete behind it. */
-export function DeckMenu({ deck, onDeleted }: { deck: Deck; onDeleted: () => void }) {
+type Props = {
+  deck: Deck;
+  onDeleted: () => void;
+  /** Rendered before the ⋯ button; gets a function that opens the menu (e.g. on long press). */
+  children?: (openMenu: () => void) => ReactNode;
+};
+
+/** The ⋯ button for a deck: add cards, list cards, edit or delete the deck. */
+export function DeckMenu({ deck, onDeleted, children }: Props) {
   const { colors } = useTheme();
   const router = useRouter();
   const context = useRepoContext();
@@ -31,6 +38,7 @@ export function DeckMenu({ deck, onDeleted }: { deck: Deck; onDeleted: () => voi
 
   return (
     <>
+      {children?.(() => setSheet('menu'))}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`More actions for ${deck.name}`}
@@ -41,6 +49,21 @@ export function DeckMenu({ deck, onDeleted }: { deck: Deck; onDeleted: () => voi
         <Text style={[styles.dots, { color: colors.text }]}>⋯</Text>
       </Pressable>
       <BottomSheet visible={sheet === 'menu'} title={deck.name} onClose={() => setSheet(null)}>
+        <Button
+          label="Add cards"
+          onPress={() => {
+            setSheet(null);
+            router.push({ pathname: '/decks/[id]/notes/new', params: { id: deck.id } });
+          }}
+        />
+        <Button
+          label="Cards"
+          variant="secondary"
+          onPress={() => {
+            setSheet(null);
+            router.push({ pathname: '/decks/[id]/cards', params: { id: deck.id } });
+          }}
+        />
         <Button
           label="Edit deck"
           variant="secondary"

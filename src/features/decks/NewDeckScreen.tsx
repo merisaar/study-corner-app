@@ -19,7 +19,11 @@ export function NewDeckScreen() {
         onSubmit={async (input) => {
           const deck = await createDeck(context, input);
           AccessibilityInfo.announceForAccessibility('Deck created');
-          return () => router.replace({ pathname: '/decks/[id]', params: { id: deck.id } });
+          // Open the new deck with the card editor on top, so words can go in straight away.
+          return () => {
+            router.replace({ pathname: '/decks/[id]', params: { id: deck.id } });
+            router.push({ pathname: '/decks/[id]/notes/new', params: { id: deck.id } });
+          };
         }}
       />
     </>

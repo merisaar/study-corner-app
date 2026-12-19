@@ -78,17 +78,21 @@ function DeckRow({ deck, onDeleted }: { deck: Deck; onDeleted: () => void }) {
 
   return (
     <View style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push({ pathname: '/decks/[id]', params: { id: deck.id } })}
-        style={({ pressed }) => [styles.rowMain, { opacity: pressed ? 0.6 : 1 }]}
-      >
-        <Text style={[styles.deckName, { color: colors.text }]}>{deck.name}</Text>
-        {languages ? (
-          <Text style={[styles.hint, { color: colors.textMuted }]}>{languages}</Text>
-        ) : null}
-      </Pressable>
-      <DeckMenu deck={deck} onDeleted={onDeleted} />
+      <DeckMenu deck={deck} onDeleted={onDeleted}>
+        {(openMenu) => (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/decks/[id]', params: { id: deck.id } })}
+            onLongPress={openMenu}
+            style={({ pressed }) => [styles.rowMain, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <Text style={[styles.deckName, { color: colors.text }]}>{deck.name}</Text>
+            {languages ? (
+              <Text style={[styles.hint, { color: colors.textMuted }]}>{languages}</Text>
+            ) : null}
+          </Pressable>
+        )}
+      </DeckMenu>
     </View>
   );
 }
