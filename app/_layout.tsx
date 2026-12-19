@@ -21,6 +21,8 @@ export default function RootLayout() {
         <Stack.Screen name="decks/new" options={{ title: 'New deck' }} />
         <Stack.Screen name="decks/[id]/index" options={{ title: '' }} />
         <Stack.Screen name="decks/[id]/settings" options={{ title: 'Deck settings' }} />
+        <Stack.Screen name="decks/[id]/notes/new" options={{ title: 'New note' }} />
+        <Stack.Screen name="notes/[noteId]" options={{ title: 'Edit note' }} />
       </Stack>
       <StatusBar style="auto" />
     </DatabaseProvider>
