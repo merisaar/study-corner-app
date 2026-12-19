@@ -31,13 +31,21 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         {
-          backgroundColor: filled ? fill : colors.surface,
-          borderColor: filled ? fill : colors.border,
-          opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
+          // Disabled: a soft muted fill with readable muted text, no dark outline.
+          backgroundColor: disabled ? colors.surfaceMuted : filled ? fill : colors.surface,
+          borderColor: disabled ? colors.surfaceMuted : filled ? fill : colors.border,
+          opacity: pressed ? 0.8 : 1,
         },
       ]}
     >
-      <Text style={[styles.label, { color: filled ? colors.bg : colors.text }]}>{label}</Text>
+      <Text
+        style={[
+          styles.label,
+          { color: disabled ? colors.textMuted : filled ? colors.bg : colors.text },
+        ]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }

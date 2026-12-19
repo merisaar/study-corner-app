@@ -9,7 +9,7 @@ appId: com.merisaar.studycorner
 - tapOn: "Close"
 - assertVisible: "Discard changes?"
 - tapOn: "Keep editing"
-- tapOn: "Add deck"
+- tapOn: "Create deck"
 - assertVisible: "Norwegian \\(Bokmål\\)"
 - back
 - assertVisible: "Norsk"

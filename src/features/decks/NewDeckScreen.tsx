@@ -3,7 +3,7 @@ import { AccessibilityInfo } from 'react-native';
 
 import { useRepoContext } from '../../db/DatabaseProvider';
 import { createDeck } from '../../db/decks';
-import { CloseButton } from '../../ui/CloseButton';
+import { ModalHeader } from '../../ui/ModalHeader';
 import { DeckForm } from './DeckForm';
 
 export function NewDeckScreen() {
@@ -12,9 +12,10 @@ export function NewDeckScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ headerLeft: () => <CloseButton onPress={() => router.back()} /> }} />
+      <Stack.Screen options={{ headerShown: false }} />
+      <ModalHeader title="New deck" onClose={() => router.back()} />
       <DeckForm
-        submitLabel="Add deck"
+        submitLabel="Create deck"
         onSubmit={async (input) => {
           const deck = await createDeck(context, input);
           AccessibilityInfo.announceForAccessibility('Deck created');

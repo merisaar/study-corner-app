@@ -3,12 +3,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import {
-  DEFAULT_BACK_LANG,
-  DEFAULT_FRONT_LANG,
-  LANGUAGES,
-  languageName,
-} from '../../domain/languages';
+import { DEFAULT_BACK_LANG, DEFAULT_FRONT_LANG, LANGUAGES } from '../../domain/languages';
 import { DEFAULT_NEW_PER_DAY, type DeckInput, ValidationError } from '../../domain/validation';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
@@ -39,8 +34,6 @@ export function DeckForm({ initial, title, submitLabel, onSubmit }: Props) {
   );
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
-  // New decks show only the name; editing a deck opens straight to its settings.
-  const [showOptions, setShowOptions] = useState(initial !== undefined);
   // Set once saved or discarded, so leaving does not ask again.
   const [leave, setLeave] = useState<(() => void) | null>(null);
   const [discardAction, setDiscardAction] = useState<(() => void) | null>(null);
@@ -72,7 +65,6 @@ export function DeckForm({ initial, title, submitLabel, onSubmit }: Props) {
     } catch (error) {
       if (error instanceof ValidationError) {
         setErrors({ [error.field]: error.message });
-        if (error.field !== 'name') setShowOptions(true);
       } else {
         setErrors({ form: 'Could not save the deck. Please try again.' });
       }
@@ -99,40 +91,22 @@ export function DeckForm({ initial, title, submitLabel, onSubmit }: Props) {
             setErrors(({ name: _cleared, ...rest }) => rest);
           }}
           error={errors.name}
+          placeholder="e.g. Everyday phrases, Travel & food"
+          autoFocus={initial === undefined}
           required
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: showOptions }}
-          accessibilityLabel="Languages"
-          onPress={() => setShowOptions((shown) => !shown)}
-          style={styles.toggle}
-        >
-          <Text style={[styles.label, { color: colors.text }]}>
-            {showOptions ? '▾' : '▸'} Languages
-          </Text>
-          {showOptions ? null : (
-            <Text style={[styles.summary, { color: colors.textMuted }]}>
-              {languageName(frontLang)} → {languageName(backLang)}
-            </Text>
-          )}
-        </Pressable>
-        {showOptions ? (
-          <>
-            <LanguagePicker
-              label="Front language"
-              value={frontLang}
-              onChange={setFrontLang}
-              error={errors.frontLang}
-            />
-            <LanguagePicker
-              label="Back language"
-              value={backLang}
-              onChange={setBackLang}
-              error={errors.backLang}
-            />
-          </>
-        ) : null}
+        <LanguagePicker
+          label="Front language"
+          value={frontLang}
+          onChange={setFrontLang}
+          error={errors.frontLang}
+        />
+        <LanguagePicker
+          label="Back language"
+          value={backLang}
+          onChange={setBackLang}
+          error={errors.backLang}
+        />
         {errors.form ? (
           <Text accessibilityRole="alert" style={[styles.formError, { color: colors.danger }]}>
             {errors.form}
@@ -181,7 +155,7 @@ function LanguagePicker({
   return (
     <View style={styles.field} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
-      <View style={styles.chips}>
+      <View style={[styles.segments, { backgroundColor: colors.surfaceMuted }]}>
         {LANGUAGES.map((option) => {
           const selected = option.tag === value;
           return (
@@ -191,16 +165,12 @@ function LanguagePicker({
               accessibilityLabel={`${label}: ${option.name}`}
               accessibilityState={{ checked: selected }}
               onPress={() => onChange(option.tag)}
-              style={[
-                styles.chip,
-                {
-                  backgroundColor: selected ? colors.accentStrong : colors.surfaceMuted,
-                  borderColor: selected ? colors.accentStrong : colors.border,
-                },
-              ]}
+              style={[styles.segment, selected ? { backgroundColor: colors.accentStrong } : null]}
             >
-              <Text style={{ color: selected ? colors.bg : colors.text, fontSize: 15 }}>
-                {selected ? '✓ ' : ''}
+              <Text
+                numberOfLines={1}
+                style={[styles.segmentText, { color: selected ? colors.bg : colors.text }]}
+              >
                 {option.name}
               </Text>
             </Pressable>
@@ -240,25 +210,23 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
   },
-  chips: {
+  segments: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  chip: {
-    minHeight: 48,
-    borderRadius: 24,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
-  },
-  toggle: {
-    minHeight: 48,
-    justifyContent: 'center',
+    borderRadius: 14,
+    padding: 4,
     gap: 4,
   },
-  summary: {
+  segment: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentText: {
     fontSize: 15,
+    fontWeight: '600',
   },
   formError: {
     fontSize: 15,

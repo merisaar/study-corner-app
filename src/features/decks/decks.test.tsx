@@ -20,10 +20,9 @@ async function openNewDeckForm() {
 async function addDeck(name: string, options: { language?: string } = {}) {
   await fireEvent.changeText(await openNewDeckForm(), name);
   if (options.language) {
-    await fireEvent.press(screen.getByRole('button', { name: 'Languages' }));
     await fireEvent.press(screen.getByLabelText(`Front language: ${options.language}`));
   }
-  await fireEvent.press(screen.getByRole('button', { name: 'Add deck' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Create deck' }));
 }
 
 describe('adding a deck', () => {
@@ -38,22 +37,22 @@ describe('adding a deck', () => {
     expect(screen.queryByText('New cards per day')).toBeNull();
   });
 
-  it('shows only the name until the languages are opened', async () => {
+  it('shows the name with a placeholder and both language choices', async () => {
     await openApp();
-    await openNewDeckForm();
+    const name = await openNewDeckForm();
 
-    expect(screen.getByText('Norwegian (Bokmål) → English')).toBeOnTheScreen();
-    expect(screen.queryByLabelText('Front language: English')).toBeNull();
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Languages' }));
-    expect(screen.getByLabelText('Front language: English')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'New deck' })).toBeOnTheScreen();
+    expect(name.props.placeholder).toBe('e.g. Everyday phrases, Travel & food');
+    expect(name.props.autoFocus).toBe(true);
+    expect(screen.getByLabelText('Front language: Norwegian (Bokmål)')).toBeChecked();
+    expect(screen.getByLabelText('Back language: English')).toBeChecked();
     expect(screen.queryByLabelText('New cards per day')).toBeNull();
   });
 
-  it('keeps Add deck disabled until the name has text', async () => {
+  it('keeps Create deck disabled until the name has text', async () => {
     await openApp();
     const name = await openNewDeckForm();
-    const add = screen.getByRole('button', { name: 'Add deck' });
+    const add = screen.getByRole('button', { name: 'Create deck' });
 
     expect(add).toBeDisabled();
     await fireEvent.changeText(name, '   ');
@@ -70,7 +69,7 @@ describe('adding a deck', () => {
 
     expect(await screen.findByText('Could not save the deck. Please try again.')).toBeOnTheScreen();
     expect(screen).toHavePathname('/decks/new');
-    expect(screen.getByRole('button', { name: 'Add deck' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Create deck' })).toBeEnabled();
   });
 
   it('lists added decks on Home by name', async () => {

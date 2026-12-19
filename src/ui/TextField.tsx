@@ -8,7 +8,7 @@ type Props = {
   onChangeText: (text: string) => void;
   error?: string | null;
   required?: boolean;
-} & Pick<TextInputProps, 'keyboardType' | 'autoFocus' | 'maxLength'>;
+} & Pick<TextInputProps, 'keyboardType' | 'autoFocus' | 'maxLength' | 'placeholder'>;
 
 export function TextField({ label, value, onChangeText, error, required, ...inputProps }: Props) {
   const { colors } = useTheme();
