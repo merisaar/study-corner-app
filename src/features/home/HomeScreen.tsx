@@ -94,9 +94,10 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   mascot: {
-    width: 240,
-    height: 240,
-    marginBottom: 8,
+    width: '100%',
+    maxWidth: 340,
+    aspectRatio: 800 / 617,
+    marginBottom: 16,
   },
   emptyAction: {
     marginTop: 24,
