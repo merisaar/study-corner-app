@@ -37,7 +37,6 @@ export function DeckForm({ initial, title, submitLabel, onSubmit }: Props) {
   const [backLang, setBackLang] = useState(
     initial ? (initial.backLang ?? null) : DEFAULT_BACK_LANG,
   );
-  const [newPerDay, setNewPerDay] = useState(String(initial?.newPerDay ?? DEFAULT_NEW_PER_DAY));
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   // New decks show only the name; editing a deck opens straight to its settings.
@@ -50,13 +49,9 @@ export function DeckForm({ initial, title, submitLabel, onSubmit }: Props) {
     name: initial?.name ?? '',
     frontLang: initial ? (initial.frontLang ?? null) : DEFAULT_FRONT_LANG,
     backLang: initial ? (initial.backLang ?? null) : DEFAULT_BACK_LANG,
-    newPerDay: String(initial?.newPerDay ?? DEFAULT_NEW_PER_DAY),
   };
   const changed =
-    name !== start.name ||
-    frontLang !== start.frontLang ||
-    backLang !== start.backLang ||
-    newPerDay !== start.newPerDay;
+    name !== start.name || frontLang !== start.frontLang || backLang !== start.backLang;
 
   usePreventRemove(changed && leave === null, ({ data }) => {
     setDiscardAction(() => () => navigation.dispatch(data.action));
@@ -70,9 +65,9 @@ export function DeckForm({ initial, title, submitLabel, onSubmit }: Props) {
     setSaving(true);
     setErrors({});
     try {
-      // An empty or non-numeric entry becomes NaN, which validation rejects.
-      const count = /^\d+$/.test(newPerDay.trim()) ? Number(newPerDay.trim()) : Number.NaN;
-      const next = await onSubmit({ name, frontLang, backLang, newPerDay: count });
+      // The daily limit for new cards is not editable for now; keep the deck's value.
+      const newPerDay = initial?.newPerDay ?? DEFAULT_NEW_PER_DAY;
+      const next = await onSubmit({ name, frontLang, backLang, newPerDay });
       setLeave(() => next);
     } catch (error) {
       if (error instanceof ValidationError) {
@@ -109,16 +104,16 @@ export function DeckForm({ initial, title, submitLabel, onSubmit }: Props) {
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: showOptions }}
-          accessibilityLabel="Language & daily goal"
+          accessibilityLabel="Languages"
           onPress={() => setShowOptions((shown) => !shown)}
           style={styles.toggle}
         >
           <Text style={[styles.label, { color: colors.text }]}>
-            {showOptions ? '▾' : '▸'} Language & daily goal
+            {showOptions ? '▾' : '▸'} Languages
           </Text>
           {showOptions ? null : (
             <Text style={[styles.summary, { color: colors.textMuted }]}>
-              {languageName(frontLang)} → {languageName(backLang)} · {newPerDay} new per day
+              {languageName(frontLang)} → {languageName(backLang)}
             </Text>
           )}
         </Pressable>
@@ -135,14 +130,6 @@ export function DeckForm({ initial, title, submitLabel, onSubmit }: Props) {
               value={backLang}
               onChange={setBackLang}
               error={errors.backLang}
-            />
-            <TextField
-              label="New cards per day"
-              value={newPerDay}
-              onChangeText={setNewPerDay}
-              keyboardType="number-pad"
-              maxLength={4}
-              error={errors.newPerDay}
             />
           </>
         ) : null}

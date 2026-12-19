@@ -27,7 +27,6 @@ export function DeckScreen() {
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
         <Detail label="Front language" value={languageName(deck.frontLang)} />
         <Detail label="Back language" value={languageName(deck.backLang)} />
-        <Detail label="New cards per day" value={String(deck.newPerDay)} />
       </View>
     </ScrollView>
   );

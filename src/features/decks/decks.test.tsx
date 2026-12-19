@@ -2,6 +2,8 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
+import * as decks from '../../db/decks';
+
 async function openApp() {
   await renderRouter('./app');
   await screen.findByText('No decks yet');
@@ -15,16 +17,11 @@ async function openNewDeckForm() {
   return screen.findByLabelText('Name, required');
 }
 
-async function addDeck(name: string, options: { language?: string; newPerDay?: string } = {}) {
+async function addDeck(name: string, options: { language?: string } = {}) {
   await fireEvent.changeText(await openNewDeckForm(), name);
-  if (options.language || options.newPerDay !== undefined) {
-    await fireEvent.press(screen.getByRole('button', { name: 'Language & daily goal' }));
-  }
   if (options.language) {
+    await fireEvent.press(screen.getByRole('button', { name: 'Languages' }));
     await fireEvent.press(screen.getByLabelText(`Front language: ${options.language}`));
-  }
-  if (options.newPerDay !== undefined) {
-    await fireEvent.changeText(screen.getByLabelText('New cards per day'), options.newPerDay);
   }
   await fireEvent.press(screen.getByRole('button', { name: 'Add deck' }));
 }
@@ -33,23 +30,24 @@ describe('adding a deck', () => {
   it('saves the deck and opens it', async () => {
     await openApp();
 
-    await addDeck('Norsk', { language: 'Norwegian (Bokmål)', newPerDay: '15' });
+    await addDeck('Norsk', { language: 'Norwegian (Bokmål)' });
 
     expect(await screen.findByText('Norwegian (Bokmål)')).toBeOnTheScreen();
     expect(screen).toHavePathnameWithParams(expect.stringMatching(/^\/decks\/[0-9a-f-]{36}$/));
-    expect(screen.getByText('15')).toBeOnTheScreen();
     expect(screen.getByText('English')).toBeOnTheScreen();
+    expect(screen.queryByText('New cards per day')).toBeNull();
   });
 
-  it('shows only the name until the options are opened', async () => {
+  it('shows only the name until the languages are opened', async () => {
     await openApp();
     await openNewDeckForm();
 
-    expect(screen.getByText('Norwegian (Bokmål) → English · 10 new per day')).toBeOnTheScreen();
-    expect(screen.queryByLabelText('New cards per day')).toBeNull();
+    expect(screen.getByText('Norwegian (Bokmål) → English')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Front language: English')).toBeNull();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Language & daily goal' }));
-    expect(screen.getByLabelText('New cards per day')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Languages' }));
+    expect(screen.getByLabelText('Front language: English')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('New cards per day')).toBeNull();
   });
 
   it('keeps Add deck disabled until the name has text', async () => {
@@ -64,15 +62,15 @@ describe('adding a deck', () => {
     expect(add).toBeEnabled();
   });
 
-  it('rejects a new-cards-per-day value that is not a whole number', async () => {
+  it('says so and stays on the form when saving fails', async () => {
+    jest.spyOn(decks, 'createDeck').mockRejectedValueOnce(new Error('disk full'));
     await openApp();
 
-    await addDeck('Norsk', { newPerDay: '' });
+    await addDeck('Norsk');
 
-    expect(
-      await screen.findByText('New cards per day must be a whole number from 0 to 9999.'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Could not save the deck. Please try again.')).toBeOnTheScreen();
     expect(screen).toHavePathname('/decks/new');
+    expect(screen.getByRole('button', { name: 'Add deck' })).toBeEnabled();
   });
 
   it('lists added decks on Home by name', async () => {
