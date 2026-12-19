@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { LANGUAGES } from '../../domain/languages';
+import { DEFAULT_BACK_LANG, DEFAULT_FRONT_LANG, LANGUAGES } from '../../domain/languages';
 import { DEFAULT_NEW_PER_DAY, type DeckInput, ValidationError } from '../../domain/validation';
 import { Button } from '../../ui/Button';
 import { TextField } from '../../ui/TextField';
@@ -18,8 +18,12 @@ type Errors = Partial<Record<string, string>>;
 export function DeckForm({ initial, submitLabel, onSubmit }: Props) {
   const { colors } = useTheme();
   const [name, setName] = useState(initial?.name ?? '');
-  const [frontLang, setFrontLang] = useState(initial?.frontLang ?? null);
-  const [backLang, setBackLang] = useState(initial?.backLang ?? null);
+  const [frontLang, setFrontLang] = useState(
+    initial ? (initial.frontLang ?? null) : DEFAULT_FRONT_LANG,
+  );
+  const [backLang, setBackLang] = useState(
+    initial ? (initial.backLang ?? null) : DEFAULT_BACK_LANG,
+  );
   const [newPerDay, setNewPerDay] = useState(String(initial?.newPerDay ?? DEFAULT_NEW_PER_DAY));
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
@@ -90,17 +94,16 @@ function LanguagePicker({
   error?: string;
 }) {
   const { colors } = useTheme();
-  const options = [{ tag: null, name: 'None' }, ...LANGUAGES];
 
   return (
     <View style={styles.field} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       <View style={styles.chips}>
-        {options.map((option) => {
+        {LANGUAGES.map((option) => {
           const selected = option.tag === value;
           return (
             <Pressable
-              key={option.tag ?? 'none'}
+              key={option.tag}
               accessibilityRole="radio"
               accessibilityLabel={`${label}: ${option.name}`}
               accessibilityState={{ checked: selected }}
