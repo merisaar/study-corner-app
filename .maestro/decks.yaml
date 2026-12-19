@@ -4,13 +4,15 @@ appId: com.merisaar.studycorner
 - launchApp:
     clearState: true
 - tapOn: "Create your first deck"
+- assertVisible: "New deck"
 - tapOn: "Name, required"
 - inputText: "Norsk"
 - tapOn: "Close"
 - assertVisible: "Discard changes?"
 - tapOn: "Keep editing"
 - tapOn: "Create deck"
-- assertVisible: "Norwegian \\(Bokmål\\)"
+- assertVisible: "No notes yet"
+- assertVisible: "Norwegian \\(Bokmål\\) → English"
 - back
 - assertVisible: "Norsk"
 
@@ -18,15 +20,19 @@ appId: com.merisaar.studycorner
 - launchApp
 - assertVisible: "Norsk"
 
-- tapOn: "Norsk"
 - tapOn: "More actions for Norsk"
 - tapOn: "Edit deck"
+- assertVisible: "Deck settings"
 - tapOn: "Front language: English"
 - tapOn: "Save changes"
-- assertVisible: "English"
+- assertVisible: "English → English"
 
 - tapOn: "More actions for Norsk"
 - tapOn: "Delete deck"
-- assertVisible: "Delete deck?"
+- assertVisible: "Delete deck\\?"
+- tapOn: "Cancel"
+- assertVisible: "Norsk"
+- tapOn: "More actions for Norsk"
+- tapOn: "Delete deck"
 - tapOn: "Delete deck"
 - assertVisible: "No decks yet"
