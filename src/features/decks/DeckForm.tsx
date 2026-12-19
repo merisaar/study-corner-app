@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { DEFAULT_BACK_LANG, DEFAULT_FRONT_LANG, LANGUAGES } from '../../domain/languages';
+import {
+  DEFAULT_BACK_LANG,
+  DEFAULT_FRONT_LANG,
+  LANGUAGES,
+  languageName,
+} from '../../domain/languages';
 import { DEFAULT_NEW_PER_DAY, type DeckInput, ValidationError } from '../../domain/validation';
 import { Button } from '../../ui/Button';
 import { TextField } from '../../ui/TextField';
@@ -27,6 +32,8 @@ export function DeckForm({ initial, submitLabel, onSubmit }: Props) {
   const [newPerDay, setNewPerDay] = useState(String(initial?.newPerDay ?? DEFAULT_NEW_PER_DAY));
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
+  // New decks show only the name; editing a deck opens straight to its settings.
+  const [showOptions, setShowOptions] = useState(initial !== undefined);
 
   async function submit() {
     setSaving(true);
@@ -36,11 +43,12 @@ export function DeckForm({ initial, submitLabel, onSubmit }: Props) {
       const count = /^\d+$/.test(newPerDay.trim()) ? Number(newPerDay.trim()) : Number.NaN;
       await onSubmit({ name, frontLang, backLang, newPerDay: count });
     } catch (error) {
-      setErrors(
-        error instanceof ValidationError
-          ? { [error.field]: error.message }
-          : { form: 'Could not save the deck. Please try again.' },
-      );
+      if (error instanceof ValidationError) {
+        setErrors({ [error.field]: error.message });
+        if (error.field !== 'name') setShowOptions(true);
+      } else {
+        setErrors({ form: 'Could not save the deck. Please try again.' });
+      }
       setSaving(false);
     }
   }
@@ -51,27 +59,55 @@ export function DeckForm({ initial, submitLabel, onSubmit }: Props) {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <TextField label="Name" value={name} onChangeText={setName} error={errors.name} />
-      <LanguagePicker
-        label="Front language"
-        value={frontLang}
-        onChange={setFrontLang}
-        error={errors.frontLang}
-      />
-      <LanguagePicker
-        label="Back language"
-        value={backLang}
-        onChange={setBackLang}
-        error={errors.backLang}
-      />
       <TextField
-        label="New cards per day"
-        value={newPerDay}
-        onChangeText={setNewPerDay}
-        keyboardType="number-pad"
-        maxLength={4}
-        error={errors.newPerDay}
+        label="Name"
+        value={name}
+        onChangeText={(text) => {
+          setName(text);
+          setErrors(({ name: _cleared, ...rest }) => rest);
+        }}
+        error={errors.name}
       />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showOptions }}
+        accessibilityLabel="Language & daily goal"
+        onPress={() => setShowOptions((shown) => !shown)}
+        style={styles.toggle}
+      >
+        <Text style={[styles.label, { color: colors.text }]}>
+          {showOptions ? '▾' : '▸'} Language & daily goal
+        </Text>
+        {showOptions ? null : (
+          <Text style={[styles.summary, { color: colors.textMuted }]}>
+            {languageName(frontLang)} → {languageName(backLang)} · {newPerDay} new per day
+          </Text>
+        )}
+      </Pressable>
+      {showOptions ? (
+        <>
+          <LanguagePicker
+            label="Front language"
+            value={frontLang}
+            onChange={setFrontLang}
+            error={errors.frontLang}
+          />
+          <LanguagePicker
+            label="Back language"
+            value={backLang}
+            onChange={setBackLang}
+            error={errors.backLang}
+          />
+          <TextField
+            label="New cards per day"
+            value={newPerDay}
+            onChangeText={setNewPerDay}
+            keyboardType="number-pad"
+            maxLength={4}
+            error={errors.newPerDay}
+          />
+        </>
+      ) : null}
       {errors.form ? (
         <Text accessibilityRole="alert" style={[styles.formError, { color: colors.text }]}>
           {errors.form}
@@ -156,6 +192,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: 16,
     justifyContent: 'center',
+  },
+  toggle: {
+    minHeight: 48,
+    justifyContent: 'center',
+    gap: 4,
+  },
+  summary: {
+    fontSize: 15,
   },
   formError: {
     fontSize: 15,

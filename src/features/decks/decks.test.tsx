@@ -11,6 +11,9 @@ async function openApp() {
 async function addDeck(name: string, options: { language?: string; newPerDay?: string } = {}) {
   await fireEvent.press(screen.getByRole('button', { name: 'Add deck' }));
   await fireEvent.changeText(await screen.findByLabelText('Name'), name);
+  if (options.language || options.newPerDay !== undefined) {
+    await fireEvent.press(screen.getByRole('button', { name: 'Language & daily goal' }));
+  }
   if (options.language) {
     await fireEvent.press(screen.getByLabelText(`Front language: ${options.language}`));
   }
@@ -44,6 +47,29 @@ describe('adding a deck', () => {
     expect(screen).toHavePathnameWithParams(expect.stringMatching(/^\/decks\/[0-9a-f-]{36}$/));
     expect(screen.getByText('15')).toBeOnTheScreen();
     expect(screen.getByText('English')).toBeOnTheScreen();
+  });
+
+  it('shows only the name until the options are opened', async () => {
+    await openApp();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add deck' }));
+
+    expect(await screen.findByLabelText('Name')).toBeOnTheScreen();
+    expect(screen.getByText('Norwegian (Bokmål) → English · 10 new per day')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('New cards per day')).toBeNull();
+    expect(screen.queryByText('Deck name is required.')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Language & daily goal' }));
+    expect(screen.getByLabelText('New cards per day')).toBeOnTheScreen();
+  });
+
+  it('clears the name error once the user types a name', async () => {
+    await openApp();
+    await addDeck('   ');
+    await screen.findByText('Deck name is required.');
+
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'N');
+
+    expect(screen.queryByText('Deck name is required.')).toBeNull();
   });
 
   it('shows a plain error and saves nothing when the name is blank', async () => {
