@@ -3,4 +3,4 @@ appId: com.merisaar.studycorner
 - launchApp:
     clearState: true
 - assertVisible: "No decks yet"
-- assertVisible: "Decks you add will show up here."
+- assertVisible: "Create your first deck to start storing your words and phrases."

@@ -9,7 +9,10 @@ async function openApp() {
 }
 
 async function addDeck(name: string, options: { language?: string; newPerDay?: string } = {}) {
-  await fireEvent.press(screen.getByRole('button', { name: 'Add deck' }));
+  await fireEvent.press(
+    screen.queryByRole('button', { name: 'Create your first deck' }) ??
+      screen.getByRole('button', { name: 'Add deck' }),
+  );
   await fireEvent.changeText(await screen.findByLabelText('Name'), name);
   if (options.language || options.newPerDay !== undefined) {
     await fireEvent.press(screen.getByRole('button', { name: 'Language & daily goal' }));
@@ -51,7 +54,7 @@ describe('adding a deck', () => {
 
   it('shows only the name until the options are opened', async () => {
     await openApp();
-    await fireEvent.press(screen.getByRole('button', { name: 'Add deck' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Create your first deck' }));
 
     expect(await screen.findByLabelText('Name')).toBeOnTheScreen();
     expect(screen.getByText('Norwegian (Bokmål) → English · 10 new per day')).toBeOnTheScreen();

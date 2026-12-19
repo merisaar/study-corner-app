@@ -3,7 +3,7 @@ appId: com.merisaar.studycorner
 # Add a deck, see it survive a restart, edit its settings, then delete it.
 - launchApp:
     clearState: true
-- tapOn: "Add deck"
+- tapOn: "Create your first deck"
 - tapOn: "Name"
 - inputText: "Norsk"
 - tapOn: "Add deck"

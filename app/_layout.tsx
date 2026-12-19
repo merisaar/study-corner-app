@@ -17,7 +17,7 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: colors.bg },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'StudyCorner' }} />
+        <Stack.Screen name="index" options={{ title: 'My Decks' }} />
         <Stack.Screen name="decks/new" options={{ title: 'New deck' }} />
         <Stack.Screen name="decks/[id]/index" options={{ title: '' }} />
         <Stack.Screen name="decks/[id]/settings" options={{ title: 'Deck settings' }} />

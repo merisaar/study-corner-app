@@ -6,13 +6,15 @@ describe('HomeScreen', () => {
     await renderRouter('./app');
 
     expect(await screen.findByRole('header', { name: 'No decks yet' })).toBeOnTheScreen();
-    expect(screen.getByText('Decks you add will show up here.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Create your first deck to start storing your words and phrases.'),
+    ).toBeOnTheScreen();
   });
 
-  it('opens the new deck form from Add deck', async () => {
+  it('opens the new deck form from Create your first deck', async () => {
     await renderRouter('./app');
 
-    await fireEvent.press(await screen.findByRole('button', { name: 'Add deck' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Create your first deck' }));
 
     expect(screen).toHavePathname('/decks/new');
     expect(await screen.findByLabelText('Name')).toBeOnTheScreen();

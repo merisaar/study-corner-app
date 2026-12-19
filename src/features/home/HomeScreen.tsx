@@ -18,18 +18,18 @@ export function HomeScreen() {
     return <View style={[styles.container, { backgroundColor: colors.bg }]} />;
   }
 
-  const addDeck = <Button label="Add deck" onPress={() => router.push('/decks/new')} />;
-
   if (decks.length === 0) {
     return (
       <View style={[styles.container, styles.empty, { backgroundColor: colors.bg }]}>
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           No decks yet
         </Text>
-        <Text style={[styles.hint, { color: colors.textMuted }]}>
-          Decks you add will show up here.
+        <Text style={[styles.hint, styles.centered, { color: colors.textMuted }]}>
+          Create your first deck to start storing your words and phrases.
         </Text>
-        <View style={styles.emptyAction}>{addDeck}</View>
+        <View style={styles.emptyAction}>
+          <Button label="Create your first deck" onPress={() => router.push('/decks/new')} />
+        </View>
       </View>
     );
   }
@@ -42,7 +42,9 @@ export function HomeScreen() {
         renderItem={({ item }) => <DeckRow deck={item} />}
         contentContainerStyle={styles.list}
       />
-      <View style={[styles.footer, { paddingBottom: 20 + insets.bottom }]}>{addDeck}</View>
+      <View style={[styles.footer, { paddingBottom: 20 + insets.bottom }]}>
+        <Button label="Add deck" onPress={() => router.push('/decks/new')} />
+      </View>
     </View>
   );
 }
@@ -96,6 +98,9 @@ const styles = StyleSheet.create({
   hint: {
     fontSize: 15,
     marginTop: 4,
+  },
+  centered: {
+    textAlign: 'center',
   },
   list: {
     padding: 20,
