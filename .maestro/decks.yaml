@@ -6,7 +6,6 @@ appId: com.merisaar.studycorner
 - tapOn: "Add deck"
 - tapOn: "Name"
 - inputText: "Norsk"
-- tapOn: "Front language: Norwegian \\(Bokmål\\)"
 - tapOn: "Add deck"
 - assertVisible: "Norwegian \\(Bokmål\\)"
 - assertVisible: "Deck settings"
@@ -19,7 +18,7 @@ appId: com.merisaar.studycorner
 
 - tapOn: "Norsk"
 - tapOn: "Deck settings"
-- tapOn: "Back language: English"
+- tapOn: "Front language: English"
 - tapOn: "Save"
 - assertVisible: "English"
 

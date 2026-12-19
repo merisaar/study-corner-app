@@ -43,7 +43,7 @@ describe('adding a deck', () => {
     expect(await screen.findByText('Norwegian (Bokmål)')).toBeOnTheScreen();
     expect(screen).toHavePathnameWithParams(expect.stringMatching(/^\/decks\/[0-9a-f-]{36}$/));
     expect(screen.getByText('15')).toBeOnTheScreen();
-    expect(screen.getByText('None')).toBeOnTheScreen();
+    expect(screen.getByText('English')).toBeOnTheScreen();
   });
 
   it('shows a plain error and saves nothing when the name is blank', async () => {
@@ -76,7 +76,7 @@ describe('adding a deck', () => {
 
     const names = await screen.findAllByText(/^(Norsk|spansk)$/);
     expect(names.map((node) => node.props.children)).toEqual(['Norsk', 'spansk']);
-    expect(screen.getByText('Norwegian (Bokmål) → None')).toBeOnTheScreen();
+    expect(screen.getAllByText('Norwegian (Bokmål) → English')).toHaveLength(2);
   });
 });
 
@@ -94,14 +94,14 @@ describe('deck screen', () => {
     const name = await screen.findByLabelText('Name');
     expect(name.props.value).toBe('Norsk');
     await fireEvent.changeText(name, 'Norwegian');
-    await fireEvent.press(screen.getByLabelText('Back language: English'));
+    await fireEvent.press(screen.getByLabelText('Front language: English'));
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByText('English')).toBeOnTheScreen();
+    expect(await screen.findAllByText('English')).toHaveLength(2);
     expect(screen).toHavePathnameWithParams(expect.stringMatching(/^\/decks\/[0-9a-f-]{36}$/));
     await act(() => router.back());
     expect(await screen.findByText('Norwegian')).toBeOnTheScreen();
-    expect(screen.getByText('None → English')).toBeOnTheScreen();
+    expect(screen.getByText('English → English')).toBeOnTheScreen();
   });
 
   it('keeps the deck when the delete is cancelled', async () => {

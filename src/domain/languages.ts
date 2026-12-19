@@ -7,6 +7,10 @@ export const LANGUAGES: readonly { tag: string; name: string }[] = [
   { tag: 'en', name: 'English' },
 ];
 
+/** Languages a new deck starts with; the user can change them in deck settings. */
+export const DEFAULT_FRONT_LANG = 'nb-NO';
+export const DEFAULT_BACK_LANG = 'en';
+
 /** A readable name for a deck language; unknown tags are shown as they are. */
 export function languageName(tag: string | null): string {
   if (tag === null) return 'None';
