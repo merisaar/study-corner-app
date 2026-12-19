@@ -31,10 +31,12 @@ describe('adding a deck', () => {
 
     await addDeck('Norsk', { language: 'Norwegian (Bokmål)' });
 
-    expect(await screen.findByText('Norwegian (Bokmål)')).toBeOnTheScreen();
+    expect(await screen.findByText('No notes yet')).toBeOnTheScreen();
     expect(screen).toHavePathnameWithParams(expect.stringMatching(/^\/decks\/[0-9a-f-]{36}$/));
-    expect(screen.getByText('English')).toBeOnTheScreen();
-    expect(screen.queryByText('New cards per day')).toBeNull();
+    expect(screen.getByRole('header', { name: 'Norsk' })).toBeOnTheScreen();
+    expect(screen.getByText('Norwegian (Bokmål) → English')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '+  Add first note' })).toBeDisabled();
+    expect(screen.queryByText('Front language')).toBeNull();
   });
 
   it('shows the name with a placeholder and both language choices', async () => {
@@ -75,10 +77,10 @@ describe('adding a deck', () => {
   it('lists added decks on Home by name', async () => {
     await openApp();
     await addDeck('spansk');
-    await screen.findByText('Front language');
+    await screen.findByText('No notes yet');
     await act(() => router.back());
     await addDeck('Norsk', { language: 'Norwegian (Bokmål)' });
-    await screen.findByText('Front language');
+    await screen.findByText('No notes yet');
     await act(() => router.back());
 
     const names = await screen.findAllByText(/^(Norsk|spansk)$/);
@@ -117,7 +119,7 @@ describe('deck menu', () => {
   async function openNewDeck() {
     await openApp();
     await addDeck('Norsk');
-    await screen.findByText('Front language');
+    await screen.findByText('No notes yet');
   }
 
   async function openMenu() {
@@ -136,7 +138,7 @@ describe('deck menu', () => {
     await fireEvent.press(screen.getByLabelText('Front language: English'));
     await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
 
-    expect(await screen.findAllByText('English')).toHaveLength(2);
+    expect(await screen.findByText('English → English')).toBeOnTheScreen();
     expect(screen).toHavePathnameWithParams(expect.stringMatching(/^\/decks\/[0-9a-f-]{36}$/));
     await act(() => router.back());
     expect(await screen.findByText('Norwegian')).toBeOnTheScreen();
@@ -156,7 +158,7 @@ describe('deck menu', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(screen.queryByText('Delete deck?')).toBeNull();
-    expect(screen.getByText('Front language')).toBeOnTheScreen();
+    expect(screen.getByText('No notes yet')).toBeOnTheScreen();
   });
 
   it('deletes the deck after confirmation and returns Home', async () => {

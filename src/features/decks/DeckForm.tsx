@@ -1,6 +1,14 @@
 import { useNavigation, usePreventRemove } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DEFAULT_BACK_LANG, DEFAULT_FRONT_LANG, LANGUAGES } from '../../domain/languages';
@@ -74,7 +82,9 @@ export function DeckForm({ initial, title, submitLabel, onSubmit }: Props) {
 
   return (
     <KeyboardAvoidingView
-      behavior="padding"
+      // Android already shrinks the window for the keyboard; padding on top of that
+      // pushed the form off screen. Only iOS needs the extra padding.
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.screen, { backgroundColor: colors.bg }]}
     >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
