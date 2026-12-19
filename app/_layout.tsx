@@ -18,9 +18,21 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="index" options={{ title: 'My Decks' }} />
-        <Stack.Screen name="decks/new" options={{ title: 'New deck' }} />
+        <Stack.Screen
+          name="decks/new"
+          options={{ title: 'New deck', presentation: 'fullScreenModal' }}
+        />
         <Stack.Screen name="decks/[id]/index" options={{ title: '' }} />
-        <Stack.Screen name="decks/[id]/settings" options={{ title: 'Deck settings' }} />
+        <Stack.Screen
+          name="decks/[id]/settings"
+          options={{
+            title: 'Deck settings',
+            presentation: 'formSheet',
+            sheetAllowedDetents: [0.9],
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 16,
+          }}
+        />
       </Stack>
       <StatusBar style="auto" />
     </DatabaseProvider>
