@@ -60,10 +60,15 @@ Only the current phase is built. Later phases are described so the data model le
 ### 4.2 Screens
 
 - **Home**: list of decks with due and new counts, add deck.
-- **Deck**: counts, Study button, list of notes with a tag filter, add note, paste import,
-  deck settings (name, languages), delete deck with confirmation.
-- **Note editor**: create, edit and delete a note. Editing keeps scheduling history.
-  Deleting removes both cards and their review logs, after confirmation.
+- **Deck**: the flashcard view (a placeholder until Review lands); an empty deck offers Add
+  cards and paste import.
+  The deck's ⋯ menu (also on its Home row) holds Add cards, Cards, deck settings (name,
+  languages) and delete deck with confirmation.
+- **Cards**: the deck's notes with a tag filter; each can be edited or deleted.
+- **Note editor**: create, edit and delete a note. The UI calls a note a "card" (one card
+  is studied both ways). Creating a deck opens the editor straight away, and it stays open
+  after each save so several cards can be added in a row. Editing keeps scheduling
+  history. Deleting removes both cards and their review logs, after confirmation.
 - **Review**: shows the prompt, tap to reveal the answer, then Again / Hard / Good / Easy,
   each labelled with its next interval. Example and note appear on the answer side.
   Ends with a short session summary.

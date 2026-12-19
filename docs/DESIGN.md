@@ -60,7 +60,7 @@ any placeholder text or small typos in the mockup image.
 ## 1. Aesthetic & Principles
 
 - **Mood:** Calm, uncluttered, cozy study nook (flat, minimal, warm neutral palette).
-- **Language:** English-only UI for Phase 1. Use exact spec terminology: **Home**, **Deck**, **Note** (`front`, `back`, `example`, `note`, `tags`), **Card** (`forward` / `reverse`), **Review**, **Paste import**.
+- **Language:** English-only UI for Phase 1. Use exact spec terminology: **Home**, **Deck**, **Note** (`front`, `back`, `example`, `note`, `tags`; shown to users as a "card": New card, Save card, Cards), **Card** (`forward` / `reverse`), **Review**, **Paste import**.
 - **Theme:** Follows the device light/dark setting automatically (no theme toggle in Phase 1). Both themes must pass WCAG AA contrast for body text and controls.
 - **Platform:** Android-first. Minimum touch target `48 × 48 dp` on every interactive control; respect Android safe areas, keyboard insets, and the hardware back button.
 
@@ -105,7 +105,8 @@ Do **not** place the mascot inside `Note editor`, `Paste import`, `Deck settings
 
 - **Primary action placement:** Sticky bottom footer pinned above the keyboard (`minHeight: 48dp`). Top-left `✕` closes/cancels the modal.
 - **Rapid note entry (`Note editor` — create mode):**
-  - Tapping **Save note** saves the note (creating both forward and reverse cards), clears all fields, shows a brief `"Note saved"` toast, and refocuses **Front**.
+  - Tapping **Save card** saves the note (creating both forward and reverse cards), clears all fields, shows a brief `"Card saved"` toast, and refocuses **Front**. The editor opens right after **Create deck** and from **Add cards** in the deck's `⋯` menu.
+  - **Front** and **Back** labels name the deck's languages (e.g. `Front · Norwegian (Bokmål)`).
   - Tapping `✕` (or Android back) exits back to the **Deck** screen.
   - In **edit mode**, tapping **Save changes** closes the modal and returns to **Deck**.
 - **Keyboard focus flow:** Return key moves `Front` → `Back` → `Example` → `Note` → `Tags`. Pressing **Done** on the last field dismisses the keyboard (never auto-saves).
@@ -139,5 +140,5 @@ Do **not** place the mascot inside `Note editor`, `Paste import`, `Deck settings
 
 - All interactive elements meet `48 × 48 dp` minimum touch area.
 - Inputs include explicit labels and `accessibilityLabel` (e.g., `"Front, required"`).
-- Announce state changes to screen readers (e.g., `"Note saved"`, `"Deck created"`, `"Imported 12 notes"`).
+- Announce state changes to screen readers (e.g., `"Card saved"`, `"Deck created"`, `"Imported 12 notes"`).
 - Decorative mascot images use `accessible={false}`.
