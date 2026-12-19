@@ -1,5 +1,13 @@
 import { useRouter } from 'expo-router';
-import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Deck } from '../../db/decks';
@@ -13,6 +21,9 @@ export function HomeScreen() {
   const router = useRouter();
   const decks = useDeckList();
   const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  // About 70% of the screen width as in the mockup, and never taller than a third of it.
+  const mascotWidth = Math.min(window.width * 0.7, (window.height / 3) * (800 / 617), 360);
 
   if (decks === undefined) {
     return <View style={[styles.container, { backgroundColor: colors.bg }]} />;
@@ -23,7 +34,8 @@ export function HomeScreen() {
       <View style={[styles.container, styles.empty, { backgroundColor: colors.bg }]}>
         <Image
           source={require('../../../assets/mascot.png')}
-          style={styles.mascot}
+          style={[styles.mascot, { width: mascotWidth, height: (mascotWidth * 617) / 800 }]}
+          resizeMode="contain"
           accessible={false}
           importantForAccessibility="no"
         />
@@ -94,10 +106,6 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   mascot: {
-    // About 70% of the screen width, as in the welcome mockup.
-    width: '78%',
-    maxWidth: 360,
-    aspectRatio: 800 / 617,
     marginBottom: 16,
   },
   emptyAction: {
