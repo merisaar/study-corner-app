@@ -94,8 +94,9 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   mascot: {
-    width: '100%',
-    maxWidth: 340,
+    // About 70% of the screen width, as in the welcome mockup.
+    width: '78%',
+    maxWidth: 360,
     aspectRatio: 800 / 617,
     marginBottom: 16,
   },
