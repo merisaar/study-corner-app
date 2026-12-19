@@ -1,28 +1,115 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import {
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { Deck } from '../../db/decks';
+import { languageName } from '../../domain/languages';
+import { Button } from '../../ui/Button';
 import { useTheme } from '../../ui/theme';
+import { useDeckList } from '../decks/useDecks';
 
 export function HomeScreen() {
   const { colors } = useTheme();
+  const router = useRouter();
+  const decks = useDeckList();
+  const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  // About 70% of the screen width as in the mockup, and never taller than a third of it.
+  const mascotWidth = Math.min(window.width * 0.7, (window.height / 3) * (800 / 617), 360);
+
+  if (decks === undefined) {
+    return <View style={[styles.container, { backgroundColor: colors.bg }]} />;
+  }
+
+  if (decks.length === 0) {
+    return (
+      <View style={[styles.container, styles.empty, { backgroundColor: colors.bg }]}>
+        <Image
+          source={require('../../../assets/mascot.png')}
+          style={[styles.mascot, { width: mascotWidth, height: (mascotWidth * 617) / 800 }]}
+          resizeMode="contain"
+          accessible={false}
+          importantForAccessibility="no"
+        />
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+          No decks yet
+        </Text>
+        <Text style={[styles.hint, styles.centered, { color: colors.textMuted }]}>
+          Create your first deck to start storing your words and phrases.
+        </Text>
+        <View style={styles.emptyAction}>
+          <Button label="Create your first deck" onPress={() => router.push('/decks/new')} />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-        No decks yet
-      </Text>
-      <Text style={[styles.hint, { color: colors.textMuted }]}>
-        Decks you add will show up here.
-      </Text>
+      <FlatList
+        data={decks}
+        keyExtractor={(deck) => deck.id}
+        renderItem={({ item }) => <DeckRow deck={item} />}
+        contentContainerStyle={styles.list}
+      />
+      <View style={[styles.footer, { paddingBottom: 20 + insets.bottom }]}>
+        <Button label="Add deck" onPress={() => router.push('/decks/new')} />
+      </View>
     </View>
+  );
+}
+
+function DeckRow({ deck }: { deck: Deck }) {
+  const { colors } = useTheme();
+  const router = useRouter();
+  const languages =
+    deck.frontLang || deck.backLang
+      ? `${languageName(deck.frontLang)} → ${languageName(deck.backLang)}`
+      : null;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push({ pathname: '/decks/[id]', params: { id: deck.id } })}
+      style={({ pressed }) => [
+        styles.row,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          opacity: pressed ? 0.8 : 1,
+        },
+      ]}
+    >
+      <Text style={[styles.deckName, { color: colors.text }]}>{deck.name}</Text>
+      {languages ? (
+        <Text style={[styles.hint, { color: colors.textMuted }]}>{languages}</Text>
+      ) : null}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  empty: {
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
+  },
+  mascot: {
+    marginBottom: 16,
+  },
+  emptyAction: {
+    marginTop: 24,
   },
   title: {
     fontSize: 20,
@@ -30,8 +117,26 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   hint: {
-    fontSize: 16,
-    marginTop: 8,
+    fontSize: 15,
+    marginTop: 4,
+  },
+  centered: {
     textAlign: 'center',
+  },
+  list: {
+    padding: 20,
+    gap: 12,
+  },
+  row: {
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 16,
+  },
+  deckName: {
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  footer: {
+    padding: 20,
   },
 });

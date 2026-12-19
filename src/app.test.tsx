@@ -5,6 +5,6 @@ describe('app routes', () => {
     await renderRouter('./app');
 
     expect(screen).toHavePathname('/');
-    expect(screen.getByText('No decks yet')).toBeOnTheScreen();
+    expect(await screen.findByText('No decks yet')).toBeOnTheScreen();
   });
 });

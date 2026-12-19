@@ -1,0 +1,28 @@
+appId: com.merisaar.studycorner
+---
+# Add a deck, see it survive a restart, edit its settings, then delete it.
+- launchApp:
+    clearState: true
+- tapOn: "Create your first deck"
+- tapOn: "Name"
+- inputText: "Norsk"
+- tapOn: "Add deck"
+- assertVisible: "Norwegian \\(Bokmål\\)"
+- assertVisible: "Deck settings"
+- back
+- assertVisible: "Norsk"
+
+- stopApp
+- launchApp
+- assertVisible: "Norsk"
+
+- tapOn: "Norsk"
+- tapOn: "Deck settings"
+- tapOn: "Front language: English"
+- tapOn: "Save"
+- assertVisible: "English"
+
+- tapOn: "Delete deck"
+- assertVisible: "Delete deck?"
+- tapOn: "Delete"
+- assertVisible: "No decks yet"

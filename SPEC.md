@@ -45,7 +45,10 @@ Only the current phase is built. Later phases are described so the data model le
 ### 4.1 Concepts
 
 - **Deck**: named collection with an optional front language and back language (BCP 47
-  tags, unset by default) and a new-cards-per-day limit (default 10).
+  tags, nullable in the data model) and a new-cards-per-day limit (default 10). New decks
+  start with Norwegian (Bokmål) on the front and English on the back; the deck form offers
+  only the listed languages (no "None" choice for now), and both can be changed in deck
+  settings.
 - **Note**: what the user types. Fields: front (required), back (required), example
   (optional), note (optional), tags (zero or more).
 - **Card**: what gets scheduled. Every note always produces two cards, forward

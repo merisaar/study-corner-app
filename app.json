@@ -30,7 +30,8 @@
         {
           "enforceContrast": false
         }
-      ]
+      ],
+      "expo-sqlite"
     ]
   }
 }
