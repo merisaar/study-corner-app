@@ -1,132 +1,144 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { Alert, type AlertButton } from 'react-native';
+
+import * as decks from '../../db/decks';
 
 async function openApp() {
   await renderRouter('./app');
   await screen.findByText('No decks yet');
 }
 
-async function addDeck(name: string, options: { language?: string; newPerDay?: string } = {}) {
+async function openNewDeckForm() {
   await fireEvent.press(
     screen.queryByRole('button', { name: 'Create your first deck' }) ??
       screen.getByRole('button', { name: 'Add deck' }),
   );
-  await fireEvent.changeText(await screen.findByLabelText('Name'), name);
-  if (options.language || options.newPerDay !== undefined) {
-    await fireEvent.press(screen.getByRole('button', { name: 'Language & daily goal' }));
-  }
+  return screen.findByLabelText('Name, required');
+}
+
+async function addDeck(name: string, options: { language?: string } = {}) {
+  await fireEvent.changeText(await openNewDeckForm(), name);
   if (options.language) {
     await fireEvent.press(screen.getByLabelText(`Front language: ${options.language}`));
   }
-  if (options.newPerDay !== undefined) {
-    await fireEvent.changeText(screen.getByLabelText('New cards per day'), options.newPerDay);
-  }
-  await fireEvent.press(screen.getByRole('button', { name: 'Add deck' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Create deck' }));
 }
-
-function pressAlertButton(text: string) {
-  const alert = jest.mocked(Alert.alert);
-  const buttons = alert.mock.calls.at(-1)?.[2] as AlertButton[];
-  return buttons.find((button) => button.text === text)?.onPress?.();
-}
-
-beforeEach(() => {
-  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-});
-
-afterEach(() => {
-  jest.restoreAllMocks();
-});
 
 describe('adding a deck', () => {
   it('saves the deck and opens it', async () => {
     await openApp();
 
-    await addDeck('Norsk', { language: 'Norwegian (Bokmål)', newPerDay: '15' });
+    await addDeck('Norsk', { language: 'Norwegian (Bokmål)' });
 
-    expect(await screen.findByText('Norwegian (Bokmål)')).toBeOnTheScreen();
+    expect(await screen.findByText('No notes yet')).toBeOnTheScreen();
     expect(screen).toHavePathnameWithParams(expect.stringMatching(/^\/decks\/[0-9a-f-]{36}$/));
-    expect(screen.getByText('15')).toBeOnTheScreen();
-    expect(screen.getByText('English')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Norsk' })).toBeOnTheScreen();
+    expect(screen.getByText('Norwegian (Bokmål) → English')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '+  Add first note' })).toBeDisabled();
+    expect(screen.queryByText('Front language')).toBeNull();
   });
 
-  it('shows only the name until the options are opened', async () => {
+  it('shows the name with a placeholder and both language choices', async () => {
     await openApp();
-    await fireEvent.press(screen.getByRole('button', { name: 'Create your first deck' }));
+    const name = await openNewDeckForm();
 
-    expect(await screen.findByLabelText('Name')).toBeOnTheScreen();
-    expect(screen.getByText('Norwegian (Bokmål) → English · 10 new per day')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'New deck' })).toBeOnTheScreen();
+    expect(name.props.placeholder).toBe('e.g. Everyday phrases, Travel & food');
+    expect(name.props.autoFocus).toBe(true);
+    expect(screen.getByLabelText('Front language: Norwegian (Bokmål)')).toBeChecked();
+    expect(screen.getByLabelText('Back language: English')).toBeChecked();
     expect(screen.queryByLabelText('New cards per day')).toBeNull();
-    expect(screen.queryByText('Deck name is required.')).toBeNull();
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Language & daily goal' }));
-    expect(screen.getByLabelText('New cards per day')).toBeOnTheScreen();
   });
 
-  it('clears the name error once the user types a name', async () => {
+  it('keeps Create deck disabled until the name has text', async () => {
     await openApp();
-    await addDeck('   ');
-    await screen.findByText('Deck name is required.');
+    const name = await openNewDeckForm();
+    const add = screen.getByRole('button', { name: 'Create deck' });
 
-    await fireEvent.changeText(screen.getByLabelText('Name'), 'N');
-
-    expect(screen.queryByText('Deck name is required.')).toBeNull();
+    expect(add).toBeDisabled();
+    await fireEvent.changeText(name, '   ');
+    expect(add).toBeDisabled();
+    await fireEvent.changeText(name, 'N');
+    expect(add).toBeEnabled();
   });
 
-  it('shows a plain error and saves nothing when the name is blank', async () => {
+  it('says so and stays on the form when saving fails', async () => {
+    jest.spyOn(decks, 'createDeck').mockRejectedValueOnce(new Error('disk full'));
     await openApp();
 
-    await addDeck('   ');
+    await addDeck('Norsk');
 
-    expect(await screen.findByText('Deck name is required.')).toBeOnTheScreen();
+    expect(await screen.findByText('Could not save the deck. Please try again.')).toBeOnTheScreen();
     expect(screen).toHavePathname('/decks/new');
-  });
-
-  it('rejects a new-cards-per-day value that is not a whole number', async () => {
-    await openApp();
-
-    await addDeck('Norsk', { newPerDay: '' });
-
-    expect(
-      await screen.findByText('New cards per day must be a whole number from 0 to 9999.'),
-    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Create deck' })).toBeEnabled();
   });
 
   it('lists added decks on Home by name', async () => {
     await openApp();
     await addDeck('spansk');
-    await screen.findByText('Deck settings');
+    await screen.findByText('No notes yet');
     await act(() => router.back());
     await addDeck('Norsk', { language: 'Norwegian (Bokmål)' });
-    await screen.findByText('Deck settings');
+    await screen.findByText('No notes yet');
     await act(() => router.back());
 
     const names = await screen.findAllByText(/^(Norsk|spansk)$/);
     expect(names.map((node) => node.props.children)).toEqual(['Norsk', 'spansk']);
     expect(screen.getAllByText('Norwegian (Bokmål) → English')).toHaveLength(2);
   });
+
+  it('closes straight away when nothing was typed', async () => {
+    await openApp();
+    await openNewDeckForm();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+
+    expect(await screen.findByText('No decks yet')).toBeOnTheScreen();
+    expect(screen.queryByText('Discard changes?')).toBeNull();
+  });
+
+  it('asks before discarding a changed form', async () => {
+    await openApp();
+    await fireEvent.changeText(await openNewDeckForm(), 'Norsk');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(await screen.findByText('Discard changes?')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(screen.queryByText('Discard changes?')).toBeNull();
+    expect(screen).toHavePathname('/decks/new');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Discard' }));
+
+    expect(await screen.findByText('No decks yet')).toBeOnTheScreen();
+  });
 });
 
-describe('deck screen', () => {
+describe('deck menu', () => {
   async function openNewDeck() {
     await openApp();
     await addDeck('Norsk');
-    await screen.findByText('Deck settings');
+    await screen.findByText('No notes yet');
+  }
+
+  async function openMenu() {
+    await fireEvent.press(screen.getByRole('button', { name: 'More actions for Norsk' }));
   }
 
   it('edits the deck settings', async () => {
     await openNewDeck();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Deck settings' }));
-    const name = await screen.findByLabelText('Name');
+    await openMenu();
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit deck' }));
+    expect(await screen.findByRole('header', { name: 'Deck settings' })).toBeOnTheScreen();
+    const name = await screen.findByLabelText('Name, required');
     expect(name.props.value).toBe('Norsk');
     await fireEvent.changeText(name, 'Norwegian');
     await fireEvent.press(screen.getByLabelText('Front language: English'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
 
-    expect(await screen.findAllByText('English')).toHaveLength(2);
+    expect(await screen.findByText('English → English')).toBeOnTheScreen();
     expect(screen).toHavePathnameWithParams(expect.stringMatching(/^\/decks\/[0-9a-f-]{36}$/));
     await act(() => router.back());
     expect(await screen.findByText('Norwegian')).toBeOnTheScreen();
@@ -136,25 +148,40 @@ describe('deck screen', () => {
   it('keeps the deck when the delete is cancelled', async () => {
     await openNewDeck();
 
+    await openMenu();
     await fireEvent.press(screen.getByRole('button', { name: 'Delete deck' }));
-    expect(Alert.alert).toHaveBeenCalledWith(
-      'Delete deck?',
-      '“Norsk” and everything in it will be deleted. This cannot be undone.',
-      expect.any(Array),
-    );
-    await pressAlertButton('Cancel');
+    expect(
+      screen.getByText(
+        '“Norsk” and all of its notes, cards and review history will be deleted. This cannot be undone.',
+      ),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
 
-    expect(screen.getByText('Deck settings')).toBeOnTheScreen();
+    expect(screen.queryByText('Delete deck?')).toBeNull();
+    expect(screen.getByText('No notes yet')).toBeOnTheScreen();
   });
 
   it('deletes the deck after confirmation and returns Home', async () => {
     await openNewDeck();
 
+    await openMenu();
     await fireEvent.press(screen.getByRole('button', { name: 'Delete deck' }));
-    await pressAlertButton('Delete');
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete deck' }));
 
     expect(await screen.findByText('No decks yet')).toBeOnTheScreen();
     expect(screen).toHavePathname('/');
+  });
+
+  it('deletes a deck from its row on Home', async () => {
+    await openNewDeck();
+    await act(() => router.back());
+    await screen.findByText('Norsk');
+
+    await openMenu();
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete deck' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete deck' }));
+
+    expect(await screen.findByText('No decks yet')).toBeOnTheScreen();
   });
 
   it('says so when the deck does not exist', async () => {

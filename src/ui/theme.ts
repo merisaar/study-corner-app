@@ -11,6 +11,10 @@ export type ThemeColors = {
   textMuted: string;
   accent: string;
   accentStrong: string;
+  danger: string;
+  hard: string;
+  good: string;
+  easy: string;
 };
 
 export type Theme = {
@@ -28,22 +32,30 @@ export const themes: Record<ColorScheme, Theme> = {
       surfaceMuted: '#F2EBE1',
       border: '#E3D8CA',
       text: '#2C221E',
-      textMuted: '#7A6B5D',
+      textMuted: '#74665D',
       accent: '#C88A55',
       accentStrong: '#3E2F26',
+      danger: '#B05442',
+      hard: '#C88A55',
+      good: '#6C805D',
+      easy: '#4E6B82',
     },
   },
   dark: {
     scheme: 'dark',
     colors: {
-      bg: '#1C1917',
-      surface: '#292524',
+      bg: '#1C1816',
+      surface: '#26211E',
       surfaceMuted: '#332E2B',
-      border: '#443D38',
+      border: '#3A322D',
       text: '#F5EFE8',
-      textMuted: '#B5A698',
-      accent: '#DCA06B',
+      textMuted: '#B0A39A',
+      accent: '#D49B6A',
       accentStrong: '#EFE6DC',
+      danger: '#D97967',
+      hard: '#D49B6A',
+      good: '#8EA47D',
+      easy: '#7294AE',
     },
   },
 };

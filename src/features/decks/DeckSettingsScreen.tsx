@@ -21,10 +21,11 @@ export function DeckSettingsScreen() {
   return (
     <DeckForm
       initial={deck}
-      submitLabel="Save"
+      title="Deck settings"
+      submitLabel="Save changes"
       onSubmit={async (input) => {
         await updateDeck(context, id, input);
-        router.back();
+        return () => router.back();
       }}
     />
   );

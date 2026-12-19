@@ -17,6 +17,6 @@ describe('HomeScreen', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Create your first deck' }));
 
     expect(screen).toHavePathname('/decks/new');
-    expect(await screen.findByLabelText('Name')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Name, required')).toBeOnTheScreen();
   });
 });

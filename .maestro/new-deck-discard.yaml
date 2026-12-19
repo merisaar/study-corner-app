@@ -1,0 +1,17 @@
+appId: com.merisaar.studycorner
+---
+# Closing an untouched form leaves at once; closing a changed one asks first.
+- launchApp:
+    clearState: true
+- tapOn: "Create your first deck"
+- tapOn: "Close"
+- assertVisible: "No decks yet"
+- assertNotVisible: "Discard changes\\?"
+
+- tapOn: "Create your first deck"
+- tapOn: "Name, required"
+- inputText: "Norsk"
+- tapOn: "Close"
+- assertVisible: "Discard changes\\?"
+- tapOn: "Discard"
+- assertVisible: "No decks yet"

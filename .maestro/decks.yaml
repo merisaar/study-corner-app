@@ -1,14 +1,18 @@
 appId: com.merisaar.studycorner
 ---
-# Add a deck, see it survive a restart, edit its settings, then delete it.
+# Add a deck, see it survive a restart, edit it from the ⋯ menu, then delete it.
 - launchApp:
     clearState: true
 - tapOn: "Create your first deck"
-- tapOn: "Name"
+- assertVisible: "New deck"
+- tapOn: "Name, required"
 - inputText: "Norsk"
-- tapOn: "Add deck"
-- assertVisible: "Norwegian \\(Bokmål\\)"
-- assertVisible: "Deck settings"
+- tapOn: "Close"
+- assertVisible: "Discard changes?"
+- tapOn: "Keep editing"
+- tapOn: "Create deck"
+- assertVisible: "No notes yet"
+- assertVisible: "Norwegian \\(Bokmål\\) → English"
 - back
 - assertVisible: "Norsk"
 
@@ -16,13 +20,19 @@ appId: com.merisaar.studycorner
 - launchApp
 - assertVisible: "Norsk"
 
-- tapOn: "Norsk"
-- tapOn: "Deck settings"
+- tapOn: "More actions for Norsk"
+- tapOn: "Edit deck"
+- assertVisible: "Deck settings"
 - tapOn: "Front language: English"
-- tapOn: "Save"
-- assertVisible: "English"
+- tapOn: "Save changes"
+- assertVisible: "English → English"
 
+- tapOn: "More actions for Norsk"
 - tapOn: "Delete deck"
-- assertVisible: "Delete deck?"
-- tapOn: "Delete"
+- assertVisible: "Delete deck\\?"
+- tapOn: "Cancel"
+- assertVisible: "Norsk"
+- tapOn: "More actions for Norsk"
+- tapOn: "Delete deck"
+- tapOn: "Delete deck"
 - assertVisible: "No decks yet"

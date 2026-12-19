@@ -1,17 +1,15 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { useRepoContext } from '../../db/DatabaseProvider';
-import { deleteDeck } from '../../db/decks';
 import { languageName } from '../../domain/languages';
 import { Button } from '../../ui/Button';
 import { useTheme } from '../../ui/theme';
+import { DeckMenu } from './DeckMenu';
 import { MissingDeck } from './MissingDeck';
 import { useDeck } from './useDecks';
 
 export function DeckScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const context = useRepoContext();
   const router = useRouter();
   const { colors } = useTheme();
   const deck = useDeck(id);
@@ -19,84 +17,84 @@ export function DeckScreen() {
   if (deck === undefined) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
   if (deck === null) return <MissingDeck />;
 
-  function confirmDelete() {
-    Alert.alert(
-      'Delete deck?',
-      `“${deck!.name}” and everything in it will be deleted. This cannot be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteDeck(context, id);
-              router.back();
-            } catch {
-              Alert.alert('Could not delete the deck. Please try again.');
-            }
-          },
-        },
-      ],
-    );
-  }
+  const languages =
+    deck.frontLang || deck.backLang
+      ? `${languageName(deck.frontLang)} → ${languageName(deck.backLang)}`
+      : null;
 
   return (
-    <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.content}>
-      <Stack.Screen options={{ title: deck.name }} />
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Detail label="Front language" value={languageName(deck.frontLang)} />
-        <Detail label="Back language" value={languageName(deck.backLang)} />
-        <Detail label="New cards per day" value={String(deck.newPerDay)} />
+    <View style={[styles.container, { backgroundColor: colors.bg }]}>
+      <Stack.Screen
+        options={{
+          title: deck.name,
+          headerTitleAlign: 'center',
+          headerTitle: () => (
+            <View style={styles.headerTitle}>
+              <Text
+                accessibilityRole="header"
+                numberOfLines={1}
+                style={[styles.name, { color: colors.text }]}
+              >
+                {deck.name}
+              </Text>
+              {languages ? (
+                <Text numberOfLines={1} style={[styles.languages, { color: colors.textMuted }]}>
+                  {languages}
+                </Text>
+              ) : null}
+            </View>
+          ),
+          headerRight: () => <DeckMenu deck={deck} onDeleted={() => router.back()} />,
+        }}
+      />
+      <Text style={[styles.title, { color: colors.text }]}>No notes yet</Text>
+      <Text style={[styles.hint, { color: colors.textMuted }]}>
+        Add your first note to start building cards.
+      </Text>
+      <View style={styles.action}>
+        {/* Notes and paste import arrive in the next Phase 1 PRs. */}
+        <Button
+          label="+  Add first note"
+          onPress={() => {}}
+          disabled
+          accessibilityHint="Coming in the next update"
+        />
       </View>
-      <Button
-        label="Deck settings"
-        variant="secondary"
-        onPress={() => router.push({ pathname: '/decks/[id]/settings', params: { id } })}
-      />
-      <Button
-        label="Delete deck"
-        variant="secondary"
-        accessibilityHint="Asks for confirmation first"
-        onPress={confirmDelete}
-      />
-    </ScrollView>
-  );
-}
-
-function Detail({ label, value }: { label: string; value: string }) {
-  const { colors } = useTheme();
-
-  return (
-    <View style={styles.detail}>
-      <Text style={[styles.detailLabel, { color: colors.textMuted }]}>{label}</Text>
-      <Text style={[styles.detailValue, { color: colors.text }]}>{value}</Text>
+      <Text style={[styles.hint, { color: colors.textMuted }]}>or Paste import</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
+  container: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: 20,
-    gap: 16,
-  },
-  card: {
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
-    gap: 12,
-  },
-  detail: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
     gap: 8,
   },
-  detailLabel: {
-    fontSize: 15,
+  headerTitle: {
+    alignItems: 'center',
   },
-  detailValue: {
-    fontSize: 15,
+  name: {
+    fontSize: 18,
     fontWeight: '600',
+  },
+  languages: {
+    fontSize: 14,
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  hint: {
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  action: {
+    alignSelf: 'stretch',
+    marginTop: 16,
+    marginBottom: 4,
   },
 });

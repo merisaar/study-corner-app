@@ -14,12 +14,13 @@ import type { Deck } from '../../db/decks';
 import { languageName } from '../../domain/languages';
 import { Button } from '../../ui/Button';
 import { useTheme } from '../../ui/theme';
+import { DeckMenu } from '../decks/DeckMenu';
 import { useDeckList } from '../decks/useDecks';
 
 export function HomeScreen() {
   const { colors } = useTheme();
   const router = useRouter();
-  const decks = useDeckList();
+  const [decks, reload] = useDeckList();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   // About 70% of the screen width as in the mockup, and never taller than a third of it.
@@ -57,7 +58,7 @@ export function HomeScreen() {
       <FlatList
         data={decks}
         keyExtractor={(deck) => deck.id}
-        renderItem={({ item }) => <DeckRow deck={item} />}
+        renderItem={({ item }) => <DeckRow deck={item} onDeleted={reload} />}
         contentContainerStyle={styles.list}
       />
       <View style={[styles.footer, { paddingBottom: 20 + insets.bottom }]}>
@@ -67,7 +68,7 @@ export function HomeScreen() {
   );
 }
 
-function DeckRow({ deck }: { deck: Deck }) {
+function DeckRow({ deck, onDeleted }: { deck: Deck; onDeleted: () => void }) {
   const { colors } = useTheme();
   const router = useRouter();
   const languages =
@@ -76,23 +77,19 @@ function DeckRow({ deck }: { deck: Deck }) {
       : null;
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/decks/[id]', params: { id: deck.id } })}
-      style={({ pressed }) => [
-        styles.row,
-        {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
-          opacity: pressed ? 0.8 : 1,
-        },
-      ]}
-    >
-      <Text style={[styles.deckName, { color: colors.text }]}>{deck.name}</Text>
-      {languages ? (
-        <Text style={[styles.hint, { color: colors.textMuted }]}>{languages}</Text>
-      ) : null}
-    </Pressable>
+    <View style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push({ pathname: '/decks/[id]', params: { id: deck.id } })}
+        style={({ pressed }) => [styles.rowMain, { opacity: pressed ? 0.6 : 1 }]}
+      >
+        <Text style={[styles.deckName, { color: colors.text }]}>{deck.name}</Text>
+        {languages ? (
+          <Text style={[styles.hint, { color: colors.textMuted }]}>{languages}</Text>
+        ) : null}
+      </Pressable>
+      <DeckMenu deck={deck} onDeleted={onDeleted} />
+    </View>
   );
 }
 
@@ -128,8 +125,14 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   row: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1,
     borderRadius: 16,
+    paddingRight: 4,
+  },
+  rowMain: {
+    flex: 1,
     padding: 16,
   },
   deckName: {

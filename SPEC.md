@@ -45,7 +45,8 @@ Only the current phase is built. Later phases are described so the data model le
 ### 4.1 Concepts
 
 - **Deck**: named collection with an optional front language and back language (BCP 47
-  tags, nullable in the data model) and a new-cards-per-day limit (default 10). New decks
+  tags, nullable in the data model) and a new-cards-per-day limit (fixed at 10 for now; it
+  is stored per deck but not shown or editable in the MVP). New decks
   start with Norwegian (Bokmål) on the front and English on the back; the deck form offers
   only the listed languages (no "None" choice for now), and both can be changed in deck
   settings.
@@ -60,7 +61,7 @@ Only the current phase is built. Later phases are described so the data model le
 
 - **Home**: list of decks with due and new counts, add deck.
 - **Deck**: counts, Study button, list of notes with a tag filter, add note, paste import,
-  deck settings (name, languages, new cards per day), delete deck with confirmation.
+  deck settings (name, languages), delete deck with confirmation.
 - **Note editor**: create, edit and delete a note. Editing keeps scheduling history.
   Deleting removes both cards and their review logs, after confirmation.
 - **Review**: shows the prompt, tap to reveal the answer, then Again / Hard / Good / Easy,
