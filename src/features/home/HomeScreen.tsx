@@ -1,4 +1,4 @@
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -49,30 +49,30 @@ export function HomeScreen() {
 
 function DeckRow({ deck }: { deck: Deck }) {
   const { colors } = useTheme();
+  const router = useRouter();
   const languages =
     deck.frontLang || deck.backLang
       ? `${languageName(deck.frontLang)} → ${languageName(deck.backLang)}`
       : null;
 
   return (
-    <Link href={{ pathname: '/decks/[id]', params: { id: deck.id } }} asChild>
-      <Pressable
-        accessibilityRole="button"
-        style={({ pressed }) => [
-          styles.row,
-          {
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
-            opacity: pressed ? 0.8 : 1,
-          },
-        ]}
-      >
-        <Text style={[styles.deckName, { color: colors.text }]}>{deck.name}</Text>
-        {languages ? (
-          <Text style={[styles.hint, { color: colors.textMuted }]}>{languages}</Text>
-        ) : null}
-      </Pressable>
-    </Link>
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push({ pathname: '/decks/[id]', params: { id: deck.id } })}
+      style={({ pressed }) => [
+        styles.row,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          opacity: pressed ? 0.8 : 1,
+        },
+      ]}
+    >
+      <Text style={[styles.deckName, { color: colors.text }]}>{deck.name}</Text>
+      {languages ? (
+        <Text style={[styles.hint, { color: colors.textMuted }]}>{languages}</Text>
+      ) : null}
+    </Pressable>
   );
 }
 
