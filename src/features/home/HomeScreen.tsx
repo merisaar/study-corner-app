@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Deck } from '../../db/decks';
@@ -21,6 +21,12 @@ export function HomeScreen() {
   if (decks.length === 0) {
     return (
       <View style={[styles.container, styles.empty, { backgroundColor: colors.bg }]}>
+        <Image
+          source={require('../../../assets/mascot.png')}
+          style={styles.mascot}
+          accessible={false}
+          importantForAccessibility="no"
+        />
         <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
           No decks yet
         </Text>
@@ -86,6 +92,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
+  },
+  mascot: {
+    width: 240,
+    height: 240,
+    marginBottom: 8,
   },
   emptyAction: {
     marginTop: 24,
