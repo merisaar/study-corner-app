@@ -7,7 +7,7 @@ StudyCorner is an offline-first Android (later iOS) app for language study. Read
 - `npx expo start`: run in Expo Go on the phone
 - `npm test`: unit and component tests with coverage
 - `npm run lint` and `npx tsc --noEmit`: lint and typecheck
-- `maestro test .maestro`: end-to-end flows on an Android emulator build
+- `maestro test .maestro`: end-to-end flows on an Android emulator; run `npm run build:android` first (they need the built app, not Expo Go)
 
 ## Layout
 
