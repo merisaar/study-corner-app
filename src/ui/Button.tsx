@@ -5,14 +5,21 @@ import { useTheme } from './theme';
 type Props = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
   accessibilityHint?: string;
 };
 
-export function Button({ label, onPress, variant = 'primary', disabled, accessibilityHint }: Props) {
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled,
+  accessibilityHint,
+}: Props) {
   const { colors } = useTheme();
-  const primary = variant === 'primary';
+  const filled = variant !== 'secondary';
+  const fill = variant === 'danger' ? colors.danger : colors.accentStrong;
 
   return (
     <Pressable
@@ -24,13 +31,13 @@ export function Button({ label, onPress, variant = 'primary', disabled, accessib
       style={({ pressed }) => [
         styles.button,
         {
-          backgroundColor: primary ? colors.accentStrong : colors.surface,
-          borderColor: primary ? colors.accentStrong : colors.border,
+          backgroundColor: filled ? fill : colors.surface,
+          borderColor: filled ? fill : colors.border,
           opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
         },
       ]}
     >
-      <Text style={[styles.label, { color: primary ? colors.bg : colors.text }]}>{label}</Text>
+      <Text style={[styles.label, { color: filled ? colors.bg : colors.text }]}>{label}</Text>
     </Pressable>
   );
 }

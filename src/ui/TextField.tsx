@@ -7,16 +7,17 @@ type Props = {
   value: string;
   onChangeText: (text: string) => void;
   error?: string | null;
+  required?: boolean;
 } & Pick<TextInputProps, 'keyboardType' | 'autoFocus' | 'maxLength'>;
 
-export function TextField({ label, value, onChangeText, error, ...inputProps }: Props) {
+export function TextField({ label, value, onChangeText, error, required, ...inputProps }: Props) {
   const { colors } = useTheme();
 
   return (
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       <TextInput
-        accessibilityLabel={label}
+        accessibilityLabel={required ? `${label}, required` : label}
         value={value}
         onChangeText={onChangeText}
         placeholderTextColor={colors.textMuted}
@@ -27,7 +28,7 @@ export function TextField({ label, value, onChangeText, error, ...inputProps }: 
         {...inputProps}
       />
       {error ? (
-        <Text accessibilityRole="alert" style={[styles.error, { color: colors.text }]}>
+        <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
           {error}
         </Text>
       ) : null}
