@@ -1,0 +1,46 @@
+appId: com.merisaar.studycorner
+---
+# Add notes with tags, filter by tag, edit a note, then delete it.
+- launchApp:
+    clearState: true
+- tapOn: "Add deck"
+- tapOn: "Name"
+- inputText: "Norsk"
+- tapOn: "Add deck"
+- assertVisible: "No notes yet."
+
+- tapOn: "Add note"
+- tapOn: "Front"
+- inputText: "hus"
+- tapOn: "Back"
+- inputText: "house"
+- tapOn: "Tags"
+- inputText: "noun"
+- tapOn: "Add note"
+- assertVisible: "#noun"
+
+- tapOn: "Add note"
+- tapOn: "Front"
+- inputText: "gå"
+- tapOn: "Back"
+- inputText: "walk"
+- tapOn: "Tags"
+- inputText: "verb"
+- tapOn: "Add note"
+
+- tapOn: "Tag filter: verb"
+- assertVisible: "walk"
+- assertNotVisible: "house"
+- tapOn: "Tag filter: All"
+
+- tapOn: "hus"
+- tapOn: "Back"
+- eraseText
+- inputText: "a house"
+- tapOn: "Save"
+- assertVisible: "a house"
+
+- tapOn: "hus"
+- tapOn: "Delete note"
+- tapOn: "Delete"
+- assertNotVisible: "a house"
