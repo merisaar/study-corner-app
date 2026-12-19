@@ -81,7 +81,7 @@ export async function updateDeck(
   return changes === 0 ? null : getDeck(context, id);
 }
 
-/** Deletes the deck. Later migrations cascade this to the deck's notes and cards. */
+/** Deletes the deck with all of its notes, cards and tag links. */
 export async function deleteDeck({ db }: RepoContext, id: string): Promise<void> {
   await db.runAsync('DELETE FROM decks WHERE id = ?', [id]);
 }
