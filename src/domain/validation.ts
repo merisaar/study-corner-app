@@ -1,3 +1,5 @@
+import { normalizeTags } from './tags';
+
 /** Thrown when user input breaks a rule; `field` names the input at fault. */
 export class ValidationError extends Error {
   constructor(
@@ -55,5 +57,41 @@ export function validateDeck(input: DeckInput): DeckFields {
     frontLang: cleanLanguage('frontLang', input.frontLang),
     backLang: cleanLanguage('backLang', input.backLang),
     newPerDay,
+  };
+}
+
+export interface NoteInput {
+  front: string;
+  back: string;
+  example?: string | null;
+  note?: string | null;
+  tags?: string | readonly string[];
+}
+
+export interface NoteFields {
+  front: string;
+  back: string;
+  example: string | null;
+  note: string | null;
+  tags: string[];
+}
+
+function optional(value: string | null | undefined): string | null {
+  const text = value?.trim() ?? '';
+  return text === '' ? null : text;
+}
+
+export function validateNote(input: NoteInput): NoteFields {
+  const front = input.front.trim();
+  const back = input.back.trim();
+  if (front === '') throw new ValidationError('front', 'Front is required.');
+  if (back === '') throw new ValidationError('back', 'Back is required.');
+
+  return {
+    front,
+    back,
+    example: optional(input.example),
+    note: optional(input.note),
+    tags: normalizeTags(input.tags ?? []),
   };
 }
