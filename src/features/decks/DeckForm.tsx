@@ -17,6 +17,8 @@ import { useTheme } from '../../ui/theme';
 
 type Props = {
   initial?: DeckInput;
+  /** Shown above the fields where the screen has no header, as in a sheet. */
+  title?: string;
   submitLabel: string;
   /** Saves the deck and returns where to go next. */
   onSubmit: (input: DeckInput) => Promise<() => void>;
@@ -24,7 +26,7 @@ type Props = {
 
 type Errors = Partial<Record<string, string>>;
 
-export function DeckForm({ initial, submitLabel, onSubmit }: Props) {
+export function DeckForm({ initial, title, submitLabel, onSubmit }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
@@ -89,6 +91,11 @@ export function DeckForm({ initial, submitLabel, onSubmit }: Props) {
       style={[styles.screen, { backgroundColor: colors.bg }]}
     >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {title ? (
+          <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
+            {title}
+          </Text>
+        ) : null}
         <TextField
           label="Name"
           value={name}
@@ -237,6 +244,10 @@ const styles = StyleSheet.create({
   },
   field: {
     gap: 6,
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: '600',
   },
   label: {
     fontSize: 15,

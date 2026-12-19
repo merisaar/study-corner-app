@@ -21,6 +21,7 @@ export function DeckSettingsScreen() {
   return (
     <DeckForm
       initial={deck}
+      title="Deck settings"
       submitLabel="Save changes"
       onSubmit={async (input) => {
         await updateDeck(context, id, input);

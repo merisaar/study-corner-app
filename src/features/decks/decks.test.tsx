@@ -132,6 +132,7 @@ describe('deck menu', () => {
 
     await openMenu();
     await fireEvent.press(screen.getByRole('button', { name: 'Edit deck' }));
+    expect(await screen.findByRole('header', { name: 'Deck settings' })).toBeOnTheScreen();
     const name = await screen.findByLabelText('Name, required');
     expect(name.props.value).toBe('Norsk');
     await fireEvent.changeText(name, 'Norwegian');
