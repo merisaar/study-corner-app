@@ -26,10 +26,9 @@ describe('languageName', () => {
     }
   });
 
-  it('uses listed languages as the new-deck defaults', () => {
-    const tags = LANGUAGES.map((language) => language.tag);
-    expect(tags).toContain(DEFAULT_FRONT_LANG);
-    expect(tags).toContain(DEFAULT_BACK_LANG);
+  it('starts new decks without languages', () => {
+    expect(DEFAULT_FRONT_LANG).toBeNull();
+    expect(DEFAULT_BACK_LANG).toBeNull();
   });
 });
 

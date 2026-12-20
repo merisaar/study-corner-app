@@ -166,11 +166,11 @@ function LanguagePicker({
     <View style={styles.field} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       <View style={[styles.segments, { backgroundColor: colors.surfaceMuted }]}>
-        {LANGUAGES.map((option) => {
+        {[{ tag: null, name: 'None' }, ...LANGUAGES].map((option) => {
           const selected = option.tag === value;
           return (
             <Pressable
-              key={option.tag}
+              key={option.tag ?? 'none'}
               accessibilityRole="radio"
               accessibilityLabel={`${label}: ${option.name}`}
               accessibilityState={{ checked: selected }}
@@ -178,7 +178,7 @@ function LanguagePicker({
               style={[styles.segment, selected ? { backgroundColor: colors.accentStrong } : null]}
             >
               <Text
-                numberOfLines={1}
+                numberOfLines={2}
                 style={[styles.segmentText, { color: selected ? colors.bg : colors.text }]}
               >
                 {option.name}
@@ -237,6 +237,7 @@ const styles = StyleSheet.create({
   segmentText: {
     fontSize: 15,
     fontWeight: '600',
+    textAlign: 'center',
   },
   formError: {
     fontSize: 15,

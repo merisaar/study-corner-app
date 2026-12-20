@@ -28,15 +28,15 @@ ever.
 
 ## 3. Phases
 
-| Phase   | Content                                                                                |
-| ------- | -------------------------------------------------------------------------------------- |
-| 1 (MVP) | Decks, notes and cards, FSRS review, tags, paste import, due counts |
+| Phase   | Content                                                                                                                            |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 1 (MVP) | Decks, notes and cards, FSRS review, tags, paste import, due counts                                                                |
 | 2       | Backup export/import to a single file, card browser with text search, day streak, settings screen, CSV file import, daily reminder |
-| 3       | Audio: device text-to-speech and imported audio files on cards                         |
-| 4       | Phrases and hands-free listening playlists                                             |
-| 5       | Quizzes                                                                                |
-| 6       | Resource links                                                                         |
-| Later   | Optional cloud save, web version, iPhone release, full statistics, share-a-link-into-app |
+| 3       | Audio: device text-to-speech and imported audio files on cards                                                                     |
+| 4       | Phrases and hands-free listening playlists                                                                                         |
+| 5       | Quizzes                                                                                                                            |
+| 6       | Resource links                                                                                                                     |
+| Later   | Optional cloud save, web version, iPhone release, full statistics, share-a-link-into-app                                           |
 
 Only the current phase is built. Later phases are described so the data model leaves room.
 
@@ -44,60 +44,36 @@ Only the current phase is built. Later phases are described so the data model le
 
 ### 4.1 Concepts
 
-- **Deck**: named collection with an optional front language and back language (BCP 47
-  tags, nullable in the data model) and a new-cards-per-day limit (fixed at 10 for now; it
-  is stored per deck but not shown or editable in the MVP). New decks
-  start with Norwegian (Bokmål) on the front and English on the back; the deck form offers
-  only the listed languages (no "None" choice for now), and both can be changed in deck
-  settings.
-- **Note**: what the user types. Fields: front (required), back (required), example
-  (optional), note (optional), tags (zero or more).
-- **Card**: what gets scheduled. Every note always produces two cards, forward
-  (front → back) and reverse (back → front), each with its own FSRS state.
-- **Tag**: free-form label on a note, shared across decks. A tag is a single word (no
-  spaces) and is matched case-insensitively.
+- **Deck**: named collection with optional front and back language fields (BCP 47 tags, nullable in the data model) and a new-cards-per-batch soft limit (fixed at 10 for now; stored per deck, not shown or editable in the MVP). New decks default to **None** (`null`) for both languages; the deck form offers **None** alongside the listed languages (e.g., Norwegian (Bokmål), English), and both can be changed in deck settings.
+- **Note**: what the user types. Fields: front (required), back (required), example (optional), note (optional), tags (zero or more).
+- **Card**: what gets scheduled. Every note always produces two cards, forward (front → back) and reverse (back → front), each with its own FSRS state.
+- **Tag**: free-form label on a note, shared across decks. A tag is a single word (no spaces) and is matched case-insensitively.
 
 ### 4.2 Screens
 
 - **Home**: list of decks with due and new counts, add deck.
-- **Deck**: the flashcard view (a placeholder until Review lands); an empty deck offers Add
-  cards and paste import.
-  The deck's ⋯ menu (also on its Home row) holds Add cards, Cards, deck settings (name,
-  languages) and delete deck with confirmation.
+- **Deck**: the flashcard view (a placeholder until Review lands); an empty deck offers Add cards and paste import.
+  The deck's ⋯ menu (also on its Home row) holds Add cards, Cards, deck settings (name, languages), and delete deck with confirmation.
 - **Cards**: the deck's notes with a tag filter; each can be edited or deleted.
-- **Note editor**: create, edit and delete a note. The UI calls a note a "card" (one card
-  is studied both ways). Creating a deck opens the editor straight away, and it stays open
-  after each save so several cards can be added in a row. A Deck picker at the top (hidden
-  when there is only one deck) starts on the deck the editor was opened from and keeps its
-  choice between saves. Moving a note to another deck, like any edit, keeps scheduling
-  history. Deleting removes both cards and their review logs, after confirmation.
-- **Review**: shows the prompt, tap to reveal the answer, then Again / Hard / Good / Easy,
-  each labelled with its next interval. Example and note appear on the answer side.
-  Ends with a short session summary.
+- **Note editor**: create, edit and delete a note. The UI calls a note a "card" (one card is studied both ways). Creating a deck opens the editor straight away, and it stays open after each save so several cards can be added in a row. A Deck picker at the top (hidden when there is only one deck) starts on the deck the editor was opened from and keeps its choice between saves. Moving a note to another deck, like any edit, keeps scheduling history. Deleting removes both cards and their review logs, after confirmation.
+- **Review**: shows the prompt, tap to reveal the answer, then Again / Hard / Good / Easy, each labelled with its next interval. Example and note appear on the answer side. Ends with a short session summary; if the deck still has eligible new cards waiting, the summary includes a **Study more** button that serves the next batch of up to 10 new cards.
 
-There is no settings screen in the MVP. The theme follows the phone's light or dark
-setting.
+There is no settings screen in the MVP. The theme follows the phone's light or dark setting.
 
 ### 4.3 Review rules
 
-- A session is per deck. Queue order: due cards (oldest due first), then new cards up to
-  the deck's daily limit. There is no cap on due reviews.
-- The daily new limit counts cards, not notes.
-- The two cards of one note are not introduced as new on the same day.
-- Scheduling uses ts-fsrs defaults (desired retention 0.9). Every grade stores the updated
-  card state and a review log row in one transaction.
+- A session is per deck. Queue order: due cards (oldest due first), then new cards up to the deck's new-cards-per-batch soft limit (fixed at 10). There is no cap on due reviews.
+- The new-cards-per-batch soft limit counts cards, not notes.
+- The two cards of one note are not introduced as new on the same local calendar day (including across **Study more** batches).
+- Once the current queue is finished, **Study more** adds another batch of up to 10 eligible new cards within the same session.
+- Scheduling uses ts-fsrs defaults (desired retention 0.9). Every grade stores the updated card state and a review log row in one transaction.
 
 ### 4.4 Paste import
 
-- The deck screen opens a free-text box where the user pastes or types rows in CSV
-  format, one note per line. No file is involved.
-- Columns in fixed order: front, back, then optional example, note and tags (tags
-  separated by spaces). A first row that names the columns (`front`, `back`, …) is
-  treated as a header and skipped.
-- The delimiter is auto-detected (tab, semicolon, comma or pipe) and can be changed in
-  the preview. A field wrapped in double quotes may contain the delimiter.
-- A preview shows rows to add, duplicates to skip (same front and back already in the
-  deck) and invalid rows (missing front or back) before the user confirms.
+- The deck screen opens a free-text box where the user pastes or types rows in CSV format, one note per line. No file is involved.
+- Columns in fixed order: front, back, then optional example, note and tags (tags separated by spaces). A first row that names the columns (`front`, `back`, …) is treated as a header and skipped.
+- The delimiter is auto-detected (tab, semicolon, comma or pipe) and can be changed in the preview. A field wrapped in double quotes may contain the delimiter.
+- A preview shows rows to add, duplicates to skip (same front and back already in the deck) and invalid rows (missing front or back) before the user confirms.
 - The whole import is one transaction: all valid rows are added or none are.
 - At most 2,000 rows per paste; longer input is rejected with a clear message.
 
