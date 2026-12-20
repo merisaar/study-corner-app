@@ -16,11 +16,13 @@ import { Button } from '../../ui/Button';
 import { useTheme } from '../../ui/theme';
 import { DeckMenu } from '../decks/DeckMenu';
 import { useDeckList } from '../decks/useDecks';
+import { type DeckCounts, useDeckCounts } from '../review/useDeckCounts';
 
 export function HomeScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const [decks, reload] = useDeckList();
+  const counts = useDeckCounts();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   // About 70% of the screen width as in the mockup, and never taller than a third of it.
@@ -58,7 +60,9 @@ export function HomeScreen() {
       <FlatList
         data={decks}
         keyExtractor={(deck) => deck.id}
-        renderItem={({ item }) => <DeckRow deck={item} onDeleted={reload} />}
+        renderItem={({ item }) => (
+          <DeckRow deck={item} counts={counts?.get(item.id)} onDeleted={reload} />
+        )}
         contentContainerStyle={styles.list}
       />
       <View style={[styles.footer, { paddingBottom: 20 + insets.bottom }]}>
@@ -68,7 +72,15 @@ export function HomeScreen() {
   );
 }
 
-function DeckRow({ deck, onDeleted }: { deck: Deck; onDeleted: () => void }) {
+function DeckRow({
+  deck,
+  counts,
+  onDeleted,
+}: {
+  deck: Deck;
+  counts: DeckCounts | undefined;
+  onDeleted: () => void;
+}) {
   const { colors } = useTheme();
   const router = useRouter();
   const languages =
@@ -89,6 +101,11 @@ function DeckRow({ deck, onDeleted }: { deck: Deck; onDeleted: () => void }) {
             <Text style={[styles.deckName, { color: colors.text }]}>{deck.name}</Text>
             {languages ? (
               <Text style={[styles.hint, { color: colors.textMuted }]}>{languages}</Text>
+            ) : null}
+            {counts ? (
+              <Text style={[styles.counts, { color: colors.text }]}>
+                {counts.due} due · {counts.new} new
+              </Text>
             ) : null}
           </Pressable>
         )}
@@ -116,6 +133,10 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '600',
     textAlign: 'center',
+  },
+  counts: {
+    fontSize: 14,
+    marginTop: 4,
   },
   hint: {
     fontSize: 15,
