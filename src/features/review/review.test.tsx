@@ -1,4 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
@@ -15,7 +16,9 @@ beforeEach(() => {
 // order between notes is not fixed; tests do not rely on it.
 
 /** Creates the deck "Norsk" with these cards and returns to its flashcard view. */
-async function deckWithCards(...cards: { front: string; back: string; example?: string }[]) {
+async function deckWithCards(
+  ...cards: { front: string; back: string; example?: string; tags?: string }[]
+) {
   await renderRouter('./app');
   await fireEvent.press(await screen.findByRole('button', { name: 'Create your first deck' }));
   await fireEvent.changeText(await screen.findByLabelText('Name, required'), 'Norsk');
@@ -24,6 +27,7 @@ async function deckWithCards(...cards: { front: string; back: string; example?: 
     await fireEvent.changeText(await screen.findByLabelText('Front, required'), card.front);
     await fireEvent.changeText(screen.getByLabelText('Back, required'), card.back);
     if (card.example) await fireEvent.changeText(screen.getByLabelText('Example'), card.example);
+    if (card.tags) await fireEvent.changeText(screen.getByLabelText('Tags'), card.tags);
     await fireEvent.press(screen.getByRole('button', { name: 'Save card' }));
     await screen.findByText('Card saved', { includeHiddenElements: true });
   }
@@ -39,7 +43,12 @@ async function gradeCurrent(label: 'Again' | 'Hard' | 'Good' | 'Easy') {
 
 describe('reviewing a deck', () => {
   it('shows the prompt, then the answer with its example and four ratings', async () => {
-    await deckWithCards({ front: 'hus', back: 'house', example: 'Et rødt hus.' });
+    await deckWithCards({
+      front: 'hus',
+      back: 'house',
+      example: 'Et rødt hus.',
+      tags: 'substantiv A1',
+    });
 
     expect(await screen.findByText('hus')).toBeOnTheScreen();
     expect(screen.getByText('1 / 1')).toBeOnTheScreen();
@@ -49,10 +58,21 @@ describe('reviewing a deck', () => {
 
     expect(await screen.findByText('house')).toBeOnTheScreen();
     expect(screen.getByText('Et rødt hus.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Tags: A1, substantiv')).toBeOnTheScreen();
     for (const label of ['Again', 'Hard', 'Good', 'Easy']) {
       expect(screen.getByRole('button', { name: new RegExp(`^${label}, next in`) })).toBeTruthy();
     }
     expect(screen.getByRole('button', { name: 'Again, next in 1m' })).toBeOnTheScreen();
+  });
+
+  it('shows the answer straight away when Reduce motion is on', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    await deckWithCards({ front: 'hus', back: 'house' });
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Show answer' }));
+
+    expect(await screen.findByText('house')).toBeOnTheScreen();
+    jest.restoreAllMocks();
   });
 
   it('introduces one card per note a day and ends with a summary', async () => {
@@ -108,6 +128,29 @@ describe('reviewing a deck', () => {
     await fireEvent.press(await screen.findByText('Norsk'));
 
     expect(await screen.findByText('All caught up')).toBeOnTheScreen();
+  });
+
+  it('practises the session again without changing the schedule', async () => {
+    await deckWithCards({ front: 'hus', back: 'house' });
+    await gradeCurrent('Easy');
+    await screen.findByText('Session complete');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Practice again' }));
+
+    expect(await screen.findByText('Practice · your schedule won’t change')).toBeOnTheScreen();
+    expect(screen.getByText('1 / 1')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show answer' }));
+    // No intervals in practice; Again shows the card once more.
+    await fireEvent.press(await screen.findByRole('button', { name: 'Again' }));
+    expect(await screen.findByText('2 / 2')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show answer' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Good' }));
+
+    expect(await screen.findByText('Practice complete')).toBeOnTheScreen();
+    expect(screen.getByText('2 cards practised')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to decks' }));
+    // Easy put the card weeks away; practising did not bring it back.
+    expect(await screen.findByText('0 due · 0 new')).toBeOnTheScreen();
   });
 
   it('offers Study more when more new cards are waiting', async () => {
