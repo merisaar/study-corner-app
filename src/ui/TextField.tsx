@@ -16,6 +16,8 @@ type Props = {
   onChangeText: (text: string) => void;
   error?: string | null;
   required?: boolean;
+  /** A small pill next to the label, such as the field's language. */
+  badge?: string;
   /** Short help shown under the field. */
   hint?: string;
   ref?: Ref<TextInputInstance>;
@@ -38,6 +40,7 @@ export function TextField({
   onChangeText,
   error,
   required,
+  badge,
   hint,
   ref,
   ...inputProps
@@ -46,10 +49,29 @@ export function TextField({
 
   return (
     <View style={styles.field}>
-      <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+      <View style={styles.labelRow}>
+        <Text style={[styles.label, { color: colors.text }]}>
+          {label}
+          {required ? <Text style={{ color: colors.danger }}> *</Text> : null}
+        </Text>
+        {badge ? (
+          <Text
+            style={[
+              styles.badge,
+              {
+                backgroundColor: colors.surfaceMuted,
+                borderColor: colors.border,
+                color: colors.textMuted,
+              },
+            ]}
+          >
+            {badge}
+          </Text>
+        ) : null}
+      </View>
       <TextInput
         ref={ref}
-        accessibilityLabel={required ? `${label}, required` : label}
+        accessibilityLabel={[label, badge, required ? 'required' : null].filter(Boolean).join(', ')}
         value={value}
         onChangeText={onChangeText}
         placeholderTextColor={colors.textMuted}
@@ -74,9 +96,22 @@ const styles = StyleSheet.create({
   field: {
     gap: 6,
   },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   label: {
     fontSize: 15,
     fontWeight: '600',
+  },
+  badge: {
+    fontSize: 13,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    overflow: 'hidden',
   },
   input: {
     minHeight: 48,
