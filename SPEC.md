@@ -67,7 +67,9 @@ Only the current phase is built. Later phases are described so the data model le
 - **Cards**: the deck's notes with a tag filter; each can be edited or deleted.
 - **Note editor**: create, edit and delete a note. The UI calls a note a "card" (one card
   is studied both ways). Creating a deck opens the editor straight away, and it stays open
-  after each save so several cards can be added in a row. Editing keeps scheduling
+  after each save so several cards can be added in a row. A Deck picker at the top (hidden
+  when there is only one deck) starts on the deck the editor was opened from and keeps its
+  choice between saves. Moving a note to another deck, like any edit, keeps scheduling
   history. Deleting removes both cards and their review logs, after confirmation.
 - **Review**: shows the prompt, tap to reveal the answer, then Again / Hard / Good / Easy,
   each labelled with its next interval. Example and note appear on the answer side.

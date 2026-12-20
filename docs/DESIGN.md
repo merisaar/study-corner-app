@@ -107,6 +107,7 @@ Do **not** place the mascot inside `Note editor`, `Paste import`, `Deck settings
 - **Rapid note entry (`Note editor` — create mode):**
   - Tapping **Save card** saves the note (creating both forward and reverse cards), clears all fields, shows a brief `"Card saved"` toast, and refocuses **Front**. The editor opens right after **Create deck** and from **Add cards** in the deck's `⋯` menu.
   - **Front** and **Back** labels name the deck's languages (e.g. `Front · Norwegian (Bokmål)`).
+  - A **Deck** selector sits at the top, styled like the text fields (label above, `surface` box with `1px` `border`, ▼ on the right), and opens a bottom-sheet picker. It defaults to the deck the editor was opened from, stays selected after each save, is hidden when there is only one deck, and is not part of the Return/Next focus chain. In edit mode, changing it only moves the note; its cards and review history stay.
   - Tapping `✕` (or Android back) exits back to the **Deck** screen.
   - In **edit mode**, tapping **Save changes** closes the modal and returns to **Deck**.
 - **Keyboard focus flow:** Return key moves `Front` → `Back` → `Example` → `Note` → `Tags`. Pressing **Done** on the last field dismisses the keyboard (never auto-saves).
