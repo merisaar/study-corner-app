@@ -10,6 +10,8 @@ export interface ReviewCard extends QueueCard, CardState {
   back: string;
   example: string | null;
   note: string | null;
+  /** The note's tags, sorted by name. */
+  tags: string[];
 }
 
 interface CardRow {
@@ -32,6 +34,8 @@ interface CardRow {
   reps: number;
   lapses: number;
   introduced_at: number | null;
+  /** JSON array of tag names. */
+  tags: string;
 }
 
 const STATE_COLUMNS = `state, schedule_status, due, last_review, stability, stability_fast,
@@ -57,7 +61,9 @@ export async function listReviewCards({ db }: RepoContext, deckId: string): Prom
     `SELECT c.id, c.note_id, c.direction, n.front, n.back, n.example, n.note, c.state,
        c.schedule_status, c.due, c.last_review, c.stability, c.stability_fast, c.difficulty,
        c.scheduled_days, c.learning_step, c.reps, c.lapses,
-       (SELECT min(l.reviewed_at) FROM review_logs l WHERE l.card_id = c.id) AS introduced_at
+       (SELECT min(l.reviewed_at) FROM review_logs l WHERE l.card_id = c.id) AS introduced_at,
+       (SELECT json_group_array(t.name) FROM note_tags nt JOIN tags t ON t.id = nt.tag_id
+         WHERE nt.note_id = n.id) AS tags
      FROM cards c JOIN notes n ON n.id = c.note_id
      WHERE n.deck_id = ?
      ORDER BY n.created_at, n.id, c.direction`,
@@ -71,6 +77,7 @@ export async function listReviewCards({ db }: RepoContext, deckId: string): Prom
     back: row.back,
     example: row.example,
     note: row.note,
+    tags: (JSON.parse(row.tags) as string[]).sort((a, b) => a.localeCompare(b)),
     isNew: row.state === 0,
     introducedAt: row.introduced_at,
     state: row.state,

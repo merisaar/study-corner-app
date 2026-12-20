@@ -54,12 +54,18 @@ const log: ReviewLogEntry = {
 
 describe('listReviewCards', () => {
   it('lists new cards with their note text, oldest note first, forward first', async () => {
-    await createNote(ctx, deckId, { front: 'hus', back: 'house', example: 'Et hus.' });
+    await createNote(ctx, deckId, {
+      front: 'hus',
+      back: 'house',
+      example: 'Et hus.',
+      tags: 'substantiv A1',
+    });
     setTime(2000);
     await createNote(ctx, deckId, { front: 'bil', back: 'car' });
 
     const cards = await listReviewCards(ctx, deckId);
 
+    expect(cards[2].tags).toEqual([]);
     expect(cards.map((c) => [c.front, c.direction])).toEqual([
       ['hus', 'forward'],
       ['hus', 'reverse'],
@@ -70,6 +76,7 @@ describe('listReviewCards', () => {
       back: 'house',
       example: 'Et hus.',
       note: null,
+      tags: ['A1', 'substantiv'],
       isNew: true,
       state: 0,
       scheduleStatus: 'new',
