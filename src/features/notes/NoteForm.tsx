@@ -12,7 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Deck } from '../../db/decks';
-import { languageName } from '../../domain/languages';
+import { languageExample, languageName } from '../../domain/languages';
 import { type NoteInput, ValidationError } from '../../domain/validation';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
@@ -125,7 +125,9 @@ export function NoteForm({ initial = BLANK, decks, initialDeckId, submitLabel, o
         ) : null}
         <TextField
           ref={front}
-          label={deck?.frontLang ? `Front · ${languageName(deck.frontLang)}` : 'Front'}
+          label="Front"
+          badge={deck?.frontLang ? languageName(deck.frontLang) : undefined}
+          placeholder={languageExample(deck?.frontLang ?? null)}
           value={values.front}
           onChangeText={set('front')}
           error={errors.front}
@@ -138,7 +140,9 @@ export function NoteForm({ initial = BLANK, decks, initialDeckId, submitLabel, o
         />
         <TextField
           ref={back}
-          label={deck?.backLang ? `Back · ${languageName(deck.backLang)}` : 'Back'}
+          label="Back"
+          badge={deck?.backLang ? languageName(deck.backLang) : undefined}
+          placeholder={languageExample(deck?.backLang ?? null)}
           value={values.back}
           onChangeText={set('back')}
           error={errors.back}

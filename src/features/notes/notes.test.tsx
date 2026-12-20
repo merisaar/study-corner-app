@@ -5,8 +5,8 @@ import { renderRouter } from 'expo-router/testing-library';
 import * as notes from '../../db/notes';
 
 // New decks start with Norwegian (Bokmål) on the front and English on the back.
-const FRONT = 'Front · Norwegian (Bokmål), required';
-const BACK = 'Back · English, required';
+const FRONT = 'Front, Norwegian (Bokmål), required';
+const BACK = 'Back, English, required';
 
 /** Creates the deck "Norsk"; the card editor then opens on top of it. */
 async function createDeck() {
@@ -223,7 +223,7 @@ describe('the Deck picker', () => {
     await createTwoDecks();
 
     expect(screen.getByRole('button', { name: 'Deck: Spansk' })).toBeOnTheScreen();
-    expect(screen.getByLabelText('Front · English, required')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Front, English, required')).toBeOnTheScreen();
   });
 
   it('keeps the chosen deck for every card in a batch', async () => {
@@ -244,7 +244,7 @@ describe('the Deck picker', () => {
 
   it('moves an existing card to another deck', async () => {
     await createTwoDecks();
-    await fireEvent.changeText(screen.getByLabelText('Front · English, required'), 'casa');
+    await fireEvent.changeText(screen.getByLabelText('Front, English, required'), 'casa');
     await fireEvent.changeText(screen.getByLabelText(BACK), 'house');
     await fireEvent.press(screen.getByRole('button', { name: 'Save card' }));
     await screen.findByText('Card saved', { includeHiddenElements: true });
