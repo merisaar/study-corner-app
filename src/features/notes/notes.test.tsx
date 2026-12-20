@@ -4,7 +4,7 @@ import { renderRouter } from 'expo-router/testing-library';
 
 import * as notes from '../../db/notes';
 
-// New decks start with Norwegian (Bokmål) on the front and English on the back.
+// The test deck has Norwegian (Bokmål) on the front and English on the back.
 const FRONT = 'Front, Norwegian (Bokmål), required';
 const BACK = 'Back, English, required';
 
@@ -13,6 +13,8 @@ async function createDeck() {
   await renderRouter('./app');
   await fireEvent.press(await screen.findByRole('button', { name: 'Create your first deck' }));
   await fireEvent.changeText(await screen.findByLabelText('Name, required'), 'Norsk');
+  await fireEvent.press(screen.getByLabelText('Front language: Norwegian (Bokmål)'));
+  await fireEvent.press(screen.getByLabelText('Back language: English'));
   await fireEvent.press(screen.getByRole('button', { name: 'Create deck' }));
   return screen.findByLabelText(FRONT);
 }
@@ -128,6 +130,17 @@ describe('adding cards', () => {
   });
 });
 
+it('shows plain Front and Back fields for a deck without languages', async () => {
+  await renderRouter('./app');
+  await fireEvent.press(await screen.findByRole('button', { name: 'Create your first deck' }));
+  await fireEvent.changeText(await screen.findByLabelText('Name, required'), 'Ord');
+  await fireEvent.press(screen.getByRole('button', { name: 'Create deck' }));
+
+  const front = await screen.findByLabelText('Front, required');
+  expect(front.props.placeholder).toBeUndefined();
+  expect(screen.getByLabelText('Back, required')).toBeOnTheScreen();
+});
+
 describe('the Cards list', () => {
   it('lists cards with their tags and filters by tag', async () => {
     await openCards(
@@ -209,6 +222,7 @@ describe('the Deck picker', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Add deck' }));
     await fireEvent.changeText(await screen.findByLabelText('Name, required'), 'Spansk');
     await fireEvent.press(screen.getByLabelText('Front language: English'));
+    await fireEvent.press(screen.getByLabelText('Back language: English'));
     await fireEvent.press(screen.getByRole('button', { name: 'Create deck' }));
     await screen.findByRole('header', { name: 'New card' });
   }

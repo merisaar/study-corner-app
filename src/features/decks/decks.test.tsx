@@ -17,11 +17,11 @@ async function openNewDeckForm() {
   return screen.findByLabelText('Name, required');
 }
 
-async function addDeck(name: string, options: { language?: string } = {}) {
+async function addDeck(name: string, options: { front?: string; back?: string } = {}) {
   await fireEvent.changeText(await openNewDeckForm(), name);
-  if (options.language) {
-    await fireEvent.press(screen.getByLabelText(`Front language: ${options.language}`));
-  }
+  if (options.front)
+    await fireEvent.press(screen.getByLabelText(`Front language: ${options.front}`));
+  if (options.back) await fireEvent.press(screen.getByLabelText(`Back language: ${options.back}`));
   await fireEvent.press(screen.getByRole('button', { name: 'Create deck' }));
 }
 
@@ -36,7 +36,7 @@ describe('adding a deck', () => {
   it('saves the deck and opens it', async () => {
     await openApp();
 
-    await addDeck('Norsk', { language: 'Norwegian (Bokmål)' });
+    await addDeck('Norsk', { front: 'Norwegian (Bokmål)', back: 'English' });
 
     expect(await screen.findByRole('header', { name: 'New card' })).toBeOnTheScreen();
     expect(screen).toHavePathnameWithParams(expect.stringMatching(/\/notes\/new$/));
@@ -57,8 +57,9 @@ describe('adding a deck', () => {
     expect(screen.getByRole('header', { name: 'New deck' })).toBeOnTheScreen();
     expect(name.props.placeholder).toBe('e.g. Everyday phrases, Travel & food');
     expect(name.props.autoFocus).toBe(true);
-    expect(screen.getByLabelText('Front language: Norwegian (Bokmål)')).toBeChecked();
-    expect(screen.getByLabelText('Back language: English')).toBeChecked();
+    expect(screen.getByLabelText('Front language: None')).toBeChecked();
+    expect(screen.getByLabelText('Back language: None')).toBeChecked();
+    expect(screen.getByLabelText('Front language: Norwegian (Bokmål)')).not.toBeChecked();
     expect(screen.queryByLabelText('New cards per day')).toBeNull();
   });
 
@@ -90,13 +91,15 @@ describe('adding a deck', () => {
     await addDeck('spansk');
     await closeCardEditor();
     await act(() => router.back());
-    await addDeck('Norsk', { language: 'Norwegian (Bokmål)' });
+    await addDeck('Norsk', { front: 'Norwegian (Bokmål)', back: 'English' });
     await closeCardEditor();
     await act(() => router.back());
 
     const names = await screen.findAllByText(/^(Norsk|spansk)$/);
     expect(names.map((node) => node.props.children)).toEqual(['Norsk', 'spansk']);
-    expect(screen.getAllByText('Norwegian (Bokmål) → English')).toHaveLength(2);
+    // A deck without languages shows no languages line.
+    expect(screen.getAllByText(/→/)).toHaveLength(1);
+    expect(screen.getByText('Norwegian (Bokmål) → English')).toBeOnTheScreen();
   });
 
   it('closes straight away when nothing was typed', async () => {
@@ -147,6 +150,7 @@ describe('deck menu', () => {
     expect(name.props.value).toBe('Norsk');
     await fireEvent.changeText(name, 'Norwegian');
     await fireEvent.press(screen.getByLabelText('Front language: English'));
+    await fireEvent.press(screen.getByLabelText('Back language: English'));
     await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(await screen.findByText('English → English')).toBeOnTheScreen();
