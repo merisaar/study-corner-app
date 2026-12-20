@@ -32,7 +32,7 @@ describe('DatabaseProvider', () => {
       </DatabaseProvider>,
     );
 
-    expect(await screen.findByText('tables: cards,decks,note_tags,notes,tags')).toBeOnTheScreen();
+    expect(await screen.findByText('tables: cards,decks,note_tags,notes,review_logs,tags')).toBeOnTheScreen();
     const context: RepoContext = onContext.mock.calls[0][0];
     expect(context.newId()).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,

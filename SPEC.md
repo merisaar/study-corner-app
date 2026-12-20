@@ -66,6 +66,8 @@ There is no settings screen in the MVP. The theme follows the phone's light or d
 - The new-cards-per-batch soft limit counts cards, not notes.
 - The two cards of one note are not introduced as new on the same local calendar day (including across **Study more** batches).
 - Once the current queue is finished, **Study more** adds another batch of up to 10 eligible new cards within the same session.
+- A card that is due again within an hour of being graded (after Again, or a short learning step) comes back later in the same session.
+- Tapping a deck opens its review session. Home shows each deck's due count and the size of its next new batch.
 - Scheduling uses ts-fsrs defaults (desired retention 0.9). Every grade stores the updated card state and a review log row in one transaction.
 
 ### 4.4 Paste import

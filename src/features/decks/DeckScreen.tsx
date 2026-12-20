@@ -1,11 +1,9 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { NoCards } from '../notes/DeckNotesList';
-import { useDeckNotes } from '../notes/useNotes';
-
 import { languageName } from '../../domain/languages';
 import { useTheme } from '../../ui/theme';
+import { ReviewSession } from '../review/ReviewSession';
 import { DeckMenu } from './DeckMenu';
 import { MissingDeck } from './MissingDeck';
 import { useDeck } from './useDecks';
@@ -49,25 +47,7 @@ export function DeckScreen() {
           headerRight: () => <DeckMenu deck={deck} onDeleted={() => router.back()} />,
         }}
       />
-      <DeckSummary deckId={deck.id} />
-    </View>
-  );
-}
-
-/** Placeholder for the flashcard view, which arrives with review in the next Phase 1 PR. */
-function DeckSummary({ deckId }: { deckId: string }) {
-  const { colors } = useTheme();
-  const [data] = useDeckNotes(deckId, null);
-
-  if (data === undefined) return null;
-  if (data.notes.length === 0) return <NoCards deckId={deckId} />;
-
-  return (
-    <View style={styles.summary}>
-      <Text style={[styles.placeholder, { color: colors.text }]}>Flashcards coming soon</Text>
-      <Text style={[styles.hint, { color: colors.textMuted }]}>
-        Studying arrives in the next update. Add or edit cards from the ⋯ menu.
-      </Text>
+      <ReviewSession deckId={deck.id} />
     </View>
   );
 }
@@ -85,20 +65,5 @@ const styles = StyleSheet.create({
   },
   languages: {
     fontSize: 14,
-  },
-  summary: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-    gap: 8,
-  },
-  placeholder: {
-    fontSize: 22,
-    fontWeight: '600',
-  },
-  hint: {
-    fontSize: 15,
-    textAlign: 'center',
   },
 });

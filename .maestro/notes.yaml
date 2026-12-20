@@ -26,7 +26,7 @@ appId: com.merisaar.studycorner
 - inputText: "verb"
 - tapOn: "Save card"
 - tapOn: "Close"
-- assertVisible: "Flashcards coming soon"
+- assertVisible: "Show answer"
 
 - back
 - tapOn: "More actions for Norsk"

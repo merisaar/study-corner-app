@@ -1,0 +1,34 @@
+appId: com.merisaar.studycorner
+---
+# Review a new card, grade Again so it comes back, then finish the session.
+- launchApp:
+    clearState: true
+- tapOn: "Create your first deck"
+- tapOn: "Name, required"
+- inputText: "Norsk"
+- tapOn: "Create deck"
+- tapOn: "Front, required"
+- inputText: "hus"
+- tapOn: "Back, required"
+- inputText: "house"
+- tapOn: "Save card"
+- tapOn: "Close"
+
+- assertVisible: "1 / 1"
+- assertVisible: "hus"
+- tapOn: "Show answer"
+- assertVisible: "house"
+- tapOn: "Again, next in .*"
+- assertVisible: "2 / 2"
+- tapOn: "Show answer"
+- tapOn: "Easy, next in .*"
+- assertVisible: "Session complete"
+- assertVisible: "2 cards reviewed"
+
+- tapOn: "Back to decks"
+- assertVisible: "0 due · 0 new"
+- stopApp
+- launchApp
+- assertVisible: "0 due · 0 new"
+- tapOn: "Norsk"
+- assertVisible: "All caught up"

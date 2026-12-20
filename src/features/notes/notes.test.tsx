@@ -83,18 +83,19 @@ describe('adding cards', () => {
     expect(screen.getByLabelText('Example').props.value).toBe('');
   });
 
-  it('shows the flashcard placeholder on a deck with cards', async () => {
+  it('starts reviewing the new cards when the editor is closed', async () => {
     await createDeck();
 
     await saveCards({ front: 'hus', back: 'house' });
 
-    expect(await screen.findByText('Flashcards coming soon')).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Show answer' })).toBeOnTheScreen();
+    expect(screen.getByText('hus')).toBeOnTheScreen();
   });
 
   it('adds more cards from the deck’s ⋯ menu', async () => {
     await createDeck();
     await saveCards({ front: 'hus', back: 'house' });
-    await screen.findByText('Flashcards coming soon');
+    await screen.findByRole('button', { name: 'Show answer' });
 
     await openMenuItem('Add cards');
     await saveCards({ front: 'bil', back: 'car' });
@@ -263,7 +264,7 @@ describe('the Deck picker', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Save card' }));
     await screen.findByText('Card saved', { includeHiddenElements: true });
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
-    await screen.findByText('Flashcards coming soon');
+    await screen.findByRole('button', { name: 'Show answer' });
 
     await fireEvent.press(screen.getByRole('button', { name: 'More actions for Spansk' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Cards' }));
