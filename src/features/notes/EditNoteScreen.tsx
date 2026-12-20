@@ -3,10 +3,9 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useRepoContext } from '../../db/DatabaseProvider';
 import { updateNote } from '../../db/notes';
-import { languageName } from '../../domain/languages';
 import { ModalHeader } from '../../ui/ModalHeader';
 import { useTheme } from '../../ui/theme';
-import { useDeck } from '../decks/useDecks';
+import { useDeckList } from '../decks/useDecks';
 import { NoteForm } from './NoteForm';
 import { useNote } from './useNotes';
 
@@ -16,8 +15,7 @@ export function EditNoteScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const note = useNote(noteId);
-  // An empty id loads nothing; the deck is only needed once the note is known.
-  const deck = useDeck(note?.deckId ?? '');
+  const [decks] = useDeckList();
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -29,7 +27,7 @@ export function EditNoteScreen() {
           </Text>
         </View>
       ) : null}
-      {note ? (
+      {note && decks ? (
         <NoteForm
           initial={{
             front: note.front,
@@ -38,11 +36,11 @@ export function EditNoteScreen() {
             note: note.note ?? '',
             tags: note.tags.join(' '),
           }}
-          frontLanguage={deck?.frontLang ? languageName(deck.frontLang) : null}
-          backLanguage={deck?.backLang ? languageName(deck.backLang) : null}
+          decks={decks}
+          initialDeckId={note.deckId}
           submitLabel="Save changes"
-          onSubmit={async (input) => {
-            await updateNote(context, note.id, input);
+          onSubmit={async (input, deckId) => {
+            await updateNote(context, note.id, input, deckId);
             return () => router.back();
           }}
         />

@@ -11,12 +11,15 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { Deck } from '../../db/decks';
+import { languageName } from '../../domain/languages';
 import { type NoteInput, ValidationError } from '../../domain/validation';
 import { BottomSheet } from '../../ui/BottomSheet';
 import { Button } from '../../ui/Button';
 import { TextField } from '../../ui/TextField';
 import { useTheme } from '../../ui/theme';
 import { Toast } from '../../ui/Toast';
+import { DeckPicker } from './DeckPicker';
 
 export type NoteValues = {
   front: string;
@@ -30,31 +33,29 @@ const BLANK: NoteValues = { front: '', back: '', example: '', note: '', tags: ''
 
 type Props = {
   initial?: NoteValues;
-  /** The deck's language names, shown on the Front and Back labels; null when unset. */
-  frontLanguage: string | null;
-  backLanguage: string | null;
+  /** Every deck, for the Deck picker; it is hidden when there is only one. */
+  decks: Deck[];
+  /** The deck the card starts in: the one the editor was opened from. */
+  initialDeckId: string;
   submitLabel: string;
   /**
    * Saves the note. Return where to go next to leave the form; return nothing to
    * stay, clear the fields and get ready for the next note.
    */
-  onSubmit: (input: NoteInput) => Promise<(() => void) | void>;
+  onSubmit: (input: NoteInput, deckId: string) => Promise<(() => void) | void>;
 };
 
 type Errors = Partial<Record<keyof NoteValues | 'form', string>>;
 
-export function NoteForm({
-  initial = BLANK,
-  frontLanguage,
-  backLanguage,
-  submitLabel,
-  onSubmit,
-}: Props) {
+export function NoteForm({ initial = BLANK, decks, initialDeckId, submitLabel, onSubmit }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const [start, setStart] = useState(initial);
   const [values, setValues] = useState(initial);
+  // Stays as chosen after each save, so a batch of cards can go in the same deck.
+  const [deckId, setDeckId] = useState(initialDeckId);
+  const deck = decks.find((candidate) => candidate.id === deckId);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const [savedCount, setSavedCount] = useState(0);
@@ -68,9 +69,10 @@ export function NoteForm({
   const note = useRef<TextInputInstance>(null);
   const tags = useRef<TextInputInstance>(null);
 
-  const changed = (Object.keys(values) as (keyof NoteValues)[]).some(
-    (key) => values[key] !== start[key],
-  );
+  // Picking another deck only counts as a change when editing an existing card.
+  const changed =
+    (Object.keys(values) as (keyof NoteValues)[]).some((key) => values[key] !== start[key]) ||
+    (initial !== BLANK && deckId !== initialDeckId);
   const ready = values.front.trim() !== '' && values.back.trim() !== '';
 
   usePreventRemove(changed && leave === null, ({ data }) => {
@@ -92,7 +94,7 @@ export function NoteForm({
     setSaving(true);
     setErrors({});
     try {
-      const next = await onSubmit(values);
+      const next = await onSubmit(values, deckId);
       if (next) {
         setLeave(() => next);
         return;
@@ -118,9 +120,12 @@ export function NoteForm({
       style={[styles.screen, { backgroundColor: colors.bg }]}
     >
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {decks.length > 1 ? (
+          <DeckPicker decks={decks} selectedId={deckId} onSelect={setDeckId} />
+        ) : null}
         <TextField
           ref={front}
-          label={frontLanguage ? `Front · ${frontLanguage}` : 'Front'}
+          label={deck?.frontLang ? `Front · ${languageName(deck.frontLang)}` : 'Front'}
           value={values.front}
           onChangeText={set('front')}
           error={errors.front}
@@ -133,7 +138,7 @@ export function NoteForm({
         />
         <TextField
           ref={back}
-          label={backLanguage ? `Back · ${backLanguage}` : 'Back'}
+          label={deck?.backLang ? `Back · ${languageName(deck.backLang)}` : 'Back'}
           value={values.back}
           onChangeText={set('back')}
           error={errors.back}

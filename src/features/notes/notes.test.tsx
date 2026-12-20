@@ -1,4 +1,5 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
 import * as notes from '../../db/notes';
@@ -195,5 +196,73 @@ describe('the Cards list', () => {
   it('says so when the Cards link points at a missing deck', async () => {
     await renderRouter('./app', { initialUrl: '/decks/missing/cards' });
     expect(await screen.findByText('This deck no longer exists.')).toBeOnTheScreen();
+  });
+});
+
+describe('the Deck picker', () => {
+  /** Creates "Norsk" and then "Spansk" (English on both sides), and leaves the editor open on Spansk. */
+  async function createTwoDecks() {
+    await createDeck();
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await screen.findByText('No cards yet');
+    await act(() => router.back());
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add deck' }));
+    await fireEvent.changeText(await screen.findByLabelText('Name, required'), 'Spansk');
+    await fireEvent.press(screen.getByLabelText('Front language: English'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Create deck' }));
+    await screen.findByRole('header', { name: 'New card' });
+  }
+
+  it('is hidden when there is only one deck', async () => {
+    await createDeck();
+
+    expect(screen.queryByRole('button', { name: /^Deck:/ })).toBeNull();
+  });
+
+  it('starts on the deck the editor was opened from and labels fields with its languages', async () => {
+    await createTwoDecks();
+
+    expect(screen.getByRole('button', { name: 'Deck: Spansk' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Front · English, required')).toBeOnTheScreen();
+  });
+
+  it('keeps the chosen deck for every card in a batch', async () => {
+    await createTwoDecks();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Deck: Spansk' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Norsk' }));
+    expect(await screen.findByLabelText(FRONT)).toBeOnTheScreen();
+    await saveCards({ front: 'hus', back: 'house' }, { front: 'bil', back: 'car' });
+    // Closing returns to Spansk, which stays empty.
+    expect(await screen.findByText('No cards yet')).toBeOnTheScreen();
+
+    await act(() => router.back());
+    await openMenuItem('Cards');
+    expect(await screen.findByText('hus')).toBeOnTheScreen();
+    expect(screen.getByText('bil')).toBeOnTheScreen();
+  });
+
+  it('moves an existing card to another deck', async () => {
+    await createTwoDecks();
+    await fireEvent.changeText(screen.getByLabelText('Front · English, required'), 'casa');
+    await fireEvent.changeText(screen.getByLabelText(BACK), 'house');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save card' }));
+    await screen.findByText('Card saved', { includeHiddenElements: true });
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await screen.findByText('Flashcards coming soon');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'More actions for Spansk' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cards' }));
+    await fireEvent.press(await screen.findByText('casa'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Deck: Spansk' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Norsk' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+
+    // Spansk's Cards list is now empty; Norsk has the card.
+    expect(await screen.findByText('No cards yet')).toBeOnTheScreen();
+    await act(() => router.back());
+    await act(() => router.back());
+    await openMenuItem('Cards');
+    expect(await screen.findByText('casa')).toBeOnTheScreen();
   });
 });
