@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import {
   AccessibilityInfo,
+  Animated,
   Image,
   Pressable,
   ScrollView,
@@ -16,11 +17,12 @@ import type { GradeOutcome } from '../../domain/scheduling';
 import { Button } from '../../ui/Button';
 import { type ThemeColors, useTheme } from '../../ui/theme';
 import { NoCards } from '../notes/DeckNotesList';
+import { useCardMotion } from './useCardMotion';
 import { useReviewSession } from './useReviewSession';
 
 /** The deck's flashcard view: review due and new cards, then a short summary. */
 export function ReviewSession({ deckId }: { deckId: string }) {
-  const { session, reveal, grade, studyMore } = useReviewSession(deckId);
+  const { session, reveal, grade, studyMore, practiceAgain } = useReviewSession(deckId);
 
   switch (session.status) {
     case 'loading':
@@ -37,12 +39,13 @@ export function ReviewSession({ deckId }: { deckId: string }) {
     case 'done':
       return (
         <Resting
-          title="Session complete"
-          message={
-            session.reviewed === 1 ? '1 card reviewed' : `${session.reviewed} cards reviewed`
-          }
+          title={session.practice ? 'Practice complete' : 'Session complete'}
+          message={`${session.reviewed} ${session.reviewed === 1 ? 'card' : 'cards'} ${
+            session.practice ? 'practised' : 'reviewed'
+          }`}
           announce
           onStudyMore={session.canStudyMore ? studyMore : undefined}
+          onPracticeAgain={session.canPracticeAgain ? practiceAgain : undefined}
         />
       );
     case 'studying':
@@ -53,6 +56,7 @@ export function ReviewSession({ deckId }: { deckId: string }) {
           outcomes={session.outcomes}
           position={session.position}
           total={session.total}
+          practice={session.practice}
           onReveal={reveal}
           onGrade={grade}
         />
@@ -66,6 +70,7 @@ function Flashcard({
   outcomes,
   position,
   total,
+  practice,
   onReveal,
   onGrade,
 }: {
@@ -74,6 +79,7 @@ function Flashcard({
   outcomes: GradeOutcome[];
   position: number;
   total: number;
+  practice: boolean;
   onReveal: () => void;
   onGrade: (outcome: GradeOutcome) => void;
 }) {
@@ -82,6 +88,8 @@ function Flashcard({
   const forward = card.direction === 'forward';
   const prompt = forward ? card.front : card.back;
   const answer = forward ? card.back : card.front;
+  const motion = useCardMotion(position, revealed);
+  const showAnswer = () => motion.flip(onReveal);
 
   return (
     <View style={styles.screen}>
@@ -103,43 +111,88 @@ function Flashcard({
         </Text>
       </View>
 
+      {practice ? (
+        <Text style={[styles.practice, { color: colors.textMuted }]}>
+          Practice · your schedule won’t change
+        </Text>
+      ) : null}
       <ScrollView contentContainerStyle={styles.cardArea}>
-        <Pressable
-          accessibilityRole={revealed ? undefined : 'button'}
-          accessibilityHint={revealed ? undefined : 'Shows the answer'}
-          disabled={revealed}
-          onPress={onReveal}
-          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
-        >
-          <Text style={[styles.prompt, { color: colors.text }]}>{prompt}</Text>
-          {revealed ? (
-            <View style={styles.answerBlock}>
-              <View style={[styles.divider, { backgroundColor: colors.border }]} />
-              <Text style={[styles.answer, { color: colors.text }]}>{answer}</Text>
-              {card.example ? (
-                <Text style={[styles.extra, { color: colors.textMuted }]}>{card.example}</Text>
-              ) : null}
-              {card.note ? (
-                <Text style={[styles.extra, { color: colors.textMuted }]}>{card.note}</Text>
-              ) : null}
+        <Animated.View style={[styles.cardMotion, motion.style]}>
+          <Pressable
+            accessibilityRole={revealed ? undefined : 'button'}
+            accessibilityHint={revealed ? undefined : 'Shows the answer'}
+            disabled={revealed}
+            onPress={showAnswer}
+            style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
+            <View style={styles.core}>
+              {revealed ? (
+                <>
+                  <Text style={[styles.promptRevealed, { color: colors.textMuted }]}>{prompt}</Text>
+                  <View style={[styles.promptDivider, { backgroundColor: colors.border }]} />
+                  <Text style={[styles.prompt, { color: colors.text }]}>{answer}</Text>
+                </>
+              ) : (
+                <Text style={[styles.prompt, { color: colors.text }]}>{prompt}</Text>
+              )}
+              {revealed ? null : (
+                <Text style={[styles.tapHint, { color: colors.textMuted }]}>
+                  Tap to show answer
+                </Text>
+              )}
             </View>
-          ) : (
-            <Text style={[styles.tapHint, { color: colors.textMuted }]}>Tap to show answer</Text>
-          )}
-        </Pressable>
+            {revealed && (card.example || card.note) ? (
+              <View style={[styles.details, { borderTopColor: colors.border }]}>
+                {card.example ? <Detail label="Example" text={card.example} /> : null}
+                {card.note ? <Detail label="Note" text={card.note} /> : null}
+              </View>
+            ) : null}
+            {revealed && card.tags.length > 0 ? (
+              <View style={styles.tagRow} accessibilityLabel={`Tags: ${card.tags.join(', ')}`}>
+                {card.tags.map((tag) => (
+                  <Text
+                    key={tag}
+                    style={[
+                      styles.tagPill,
+                      { color: colors.textMuted, backgroundColor: colors.surfaceMuted },
+                    ]}
+                  >
+                    {tag}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+          </Pressable>
+        </Animated.View>
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: 20 + insets.bottom }]}>
         {revealed ? (
           <View style={styles.grades}>
             {outcomes.map((outcome) => (
-              <GradeButton key={outcome.grade} outcome={outcome} onPress={onGrade} />
+              <GradeButton
+                key={outcome.grade}
+                outcome={outcome}
+                practice={practice}
+                onPress={onGrade}
+              />
             ))}
           </View>
         ) : (
-          <Button label="Show answer" variant="secondary" onPress={onReveal} />
+          <Button label="Show answer" variant="secondary" onPress={showAnswer} />
         )}
       </View>
+    </View>
+  );
+}
+
+/** A quiet, labelled footnote on the answer side; empty fields are not shown. */
+function Detail({ label, text }: { label: string; text: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.detail}>
+      <Text style={[styles.detailLabel, { color: colors.textMuted }]}>{label.toUpperCase()}</Text>
+      <Text style={[styles.detailText, { color: colors.textMuted }]}>{text}</Text>
     </View>
   );
 }
@@ -153,9 +206,12 @@ const GRADE_COLOR: Record<string, keyof ThemeColors> = {
 
 function GradeButton({
   outcome,
+  practice,
   onPress,
 }: {
   outcome: GradeOutcome;
+  /** In practice nothing is scheduled, so the interval is left out. */
+  practice: boolean;
   onPress: (outcome: GradeOutcome) => void;
 }) {
   const { colors } = useTheme();
@@ -164,7 +220,9 @@ function GradeButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${outcome.label}, next in ${outcome.interval}`}
+      accessibilityLabel={
+        practice ? outcome.label : `${outcome.label}, next in ${outcome.interval}`
+      }
       onPress={() => onPress(outcome)}
       style={({ pressed }) => [
         styles.grade,
@@ -172,7 +230,9 @@ function GradeButton({
       ]}
     >
       <Text style={[styles.gradeLabel, { color }]}>{outcome.label}</Text>
-      <Text style={[styles.gradeInterval, { color: colors.textMuted }]}>+{outcome.interval}</Text>
+      {practice ? null : (
+        <Text style={[styles.gradeInterval, { color: colors.textMuted }]}>+{outcome.interval}</Text>
+      )}
     </Pressable>
   );
 }
@@ -183,11 +243,13 @@ function Resting({
   message,
   announce,
   onStudyMore,
+  onPracticeAgain,
 }: {
   title: string;
   message: string;
   announce?: boolean;
   onStudyMore?: () => void;
+  onPracticeAgain?: () => void;
 }) {
   const { colors } = useTheme();
   const router = useRouter();
@@ -210,9 +272,17 @@ function Resting({
       <Text style={[styles.restMessage, { color: colors.textMuted }]}>{message}</Text>
       <View style={styles.restActions}>
         {onStudyMore ? <Button label="Study more" onPress={onStudyMore} /> : null}
+        {onPracticeAgain ? (
+          <Button
+            label="Practice again"
+            variant={onStudyMore ? 'secondary' : 'primary'}
+            onPress={onPracticeAgain}
+            accessibilityHint="Goes through these cards again without changing when they are due"
+          />
+        ) : null}
         <Button
           label="Back to decks"
-          variant={onStudyMore ? 'secondary' : 'primary'}
+          variant={onStudyMore || onPracticeAgain ? 'secondary' : 'primary'}
           onPress={() => router.back()}
         />
       </View>
@@ -243,42 +313,76 @@ const styles = StyleSheet.create({
   count: {
     fontSize: 14,
   },
+  practice: {
+    fontSize: 14,
+    textAlign: 'center',
+    paddingTop: 12,
+  },
   cardArea: {
     flexGrow: 1,
+    justifyContent: 'center',
     padding: 20,
   },
+  cardMotion: {
+    alignSelf: 'stretch',
+  },
   card: {
-    flexGrow: 1,
     minHeight: 280,
     borderWidth: 1,
     borderRadius: 20,
-    padding: 20,
+    paddingHorizontal: 24,
+    paddingVertical: 28,
+    gap: 24,
+  },
+  prompt: {
+    fontSize: 30,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  promptRevealed: {
+    fontSize: 18,
+    fontWeight: '500',
+    textAlign: 'center',
+  },
+  promptDivider: {
+    alignSelf: 'stretch',
+    height: 1,
+    marginHorizontal: 24,
+  },
+  tagRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  tagPill: {
+    fontSize: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  core: {
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 16,
   },
-  prompt: {
-    fontSize: 28,
+  details: {
+    borderTopWidth: 1,
+    paddingTop: 16,
+    gap: 12,
+  },
+  detail: {
+    gap: 2,
+  },
+  detailLabel: {
+    fontSize: 11,
     fontWeight: '600',
-    textAlign: 'center',
+    letterSpacing: 0.8,
   },
-  answerBlock: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    gap: 10,
-  },
-  divider: {
-    alignSelf: 'stretch',
-    height: 1,
-    marginBottom: 6,
-  },
-  answer: {
-    fontSize: 22,
-    textAlign: 'center',
-  },
-  extra: {
-    fontSize: 15,
-    textAlign: 'center',
+  detailText: {
+    fontSize: 14,
+    lineHeight: 20,
   },
   tapHint: {
     fontSize: 14,
