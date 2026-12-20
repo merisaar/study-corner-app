@@ -91,8 +91,9 @@ describe('createNote', () => {
   });
 
   it('writes nothing when the deck does not exist', async () => {
-    await expect(createNote(ctx, 'missing', { front: 'hus', back: 'house', tags: 'noun' }))
-      .rejects.toThrow();
+    await expect(
+      createNote(ctx, 'missing', { front: 'hus', back: 'house', tags: 'noun' }),
+    ).rejects.toThrow();
 
     expect(await count('notes')).toBe(0);
     expect(await count('cards')).toBe(0);
@@ -161,6 +162,35 @@ describe('updateNote', () => {
       updatedAt: 2000,
     });
     expect(await cardsOf(note.id)).toEqual(cardsBefore);
+  });
+
+  it('moves the note to another deck and keeps its cards and their history', async () => {
+    const otherDeck = (await createDeck(ctx, { name: 'Spansk' })).id;
+    const note = await createNote(ctx, deckId, { front: 'hus', back: 'house', tags: 'noun' });
+    await db.runAsync('UPDATE cards SET due = 5000 WHERE note_id = ?', [note.id]);
+    const cardsBefore = await cardsOf(note.id);
+
+    const moved = await updateNote(
+      ctx,
+      note.id,
+      { front: 'hus', back: 'house', tags: 'noun' },
+      otherDeck,
+    );
+
+    expect(moved?.deckId).toBe(otherDeck);
+    expect(moved?.tags).toEqual(['noun']);
+    expect(await cardsOf(note.id)).toEqual(cardsBefore);
+    expect((await listNotes(ctx, deckId)).map((n) => n.id)).toEqual([]);
+    expect((await listNotes(ctx, otherDeck)).map((n) => n.id)).toEqual([note.id]);
+  });
+
+  it('refuses to move a note to a deck that does not exist', async () => {
+    const note = await createNote(ctx, deckId, { front: 'hus', back: 'house' });
+
+    await expect(
+      updateNote(ctx, note.id, { front: 'hus', back: 'house' }, 'missing'),
+    ).rejects.toThrow();
+    expect((await getNote(ctx, note.id))?.deckId).toBe(deckId);
   });
 
   it('returns null for a note that does not exist', async () => {

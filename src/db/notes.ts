@@ -33,11 +33,7 @@ export const CARD_DIRECTIONS = ['forward', 'reverse'] as const;
 export type CardDirection = (typeof CARD_DIRECTIONS)[number];
 
 /** Loads notes matching `where` together with their tags. */
-async function queryNotes(
-  { db }: RepoContext,
-  where: string,
-  params: SqlValue[],
-): Promise<Note[]> {
+async function queryNotes({ db }: RepoContext, where: string, params: SqlValue[]): Promise<Note[]> {
   const rows = await db.getAllAsync<NoteRow>(
     `SELECT ${COLUMNS} FROM notes n WHERE ${where} ORDER BY n.created_at DESC, n.id`,
     params,
@@ -124,10 +120,15 @@ export async function listNotes(
  * Replaces the note's text and tags. Its cards, and so its scheduling
  * history, stay as they are. Returns null when the note does not exist.
  */
+/**
+ * Changes a note's text and tags, and moves it to `deckId` when given. Cards hang
+ * off the note, not the deck, so a move keeps both cards and their review history.
+ */
 export async function updateNote(
   context: RepoContext,
   id: string,
   input: NoteInput,
+  deckId?: string,
 ): Promise<Note | null> {
   const { db, now } = context;
   const fields = validateNote(input);
@@ -135,8 +136,9 @@ export async function updateNote(
 
   await db.withTransactionAsync(async () => {
     const { changes } = await db.runAsync(
-      'UPDATE notes SET front = ?, back = ?, example = ?, note = ?, updated_at = ? WHERE id = ?',
-      [fields.front, fields.back, fields.example, fields.note, now(), id],
+      `UPDATE notes SET deck_id = coalesce(?, deck_id), front = ?, back = ?, example = ?, note = ?,
+        updated_at = ? WHERE id = ?`,
+      [deckId ?? null, fields.front, fields.back, fields.example, fields.note, now(), id],
     );
     found = changes > 0;
     if (found) await setNoteTags(context, id, fields.tags);
