@@ -55,6 +55,37 @@ export const migrations: readonly string[] = [
   );
   CREATE INDEX note_tags_tag_id ON note_tags (tag_id);
   `,
+  // 3: FSRS state on cards and the review log. Field names follow the ts-fsrs 6
+  // default scheduler (FSRS-7); state 0 = New. Times are epoch ms; days are fractional.
+  `
+  ALTER TABLE cards ADD COLUMN state INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE cards ADD COLUMN schedule_status TEXT NOT NULL DEFAULT 'new';
+  ALTER TABLE cards ADD COLUMN stability REAL NOT NULL DEFAULT 0;
+  ALTER TABLE cards ADD COLUMN stability_fast REAL NOT NULL DEFAULT 0;
+  ALTER TABLE cards ADD COLUMN difficulty REAL NOT NULL DEFAULT 0;
+  ALTER TABLE cards ADD COLUMN scheduled_days REAL NOT NULL DEFAULT 0;
+  ALTER TABLE cards ADD COLUMN learning_step INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE cards ADD COLUMN reps INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE cards ADD COLUMN lapses INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE cards ADD COLUMN last_review INTEGER;
+
+  CREATE TABLE review_logs (
+    id TEXT PRIMARY KEY NOT NULL,
+    card_id TEXT NOT NULL REFERENCES cards (id) ON DELETE CASCADE,
+    rating INTEGER NOT NULL,
+    reviewed_at INTEGER NOT NULL,
+    state INTEGER NOT NULL,
+    schedule_status TEXT NOT NULL,
+    due INTEGER NOT NULL,
+    last_review INTEGER,
+    stability REAL NOT NULL,
+    stability_fast REAL NOT NULL,
+    difficulty REAL NOT NULL,
+    scheduled_days REAL NOT NULL,
+    learning_step INTEGER NOT NULL
+  );
+  CREATE INDEX review_logs_card_id ON review_logs (card_id);
+  `,
 ];
 
 /** Brings the schema up to date. Each migration runs in its own transaction. */
