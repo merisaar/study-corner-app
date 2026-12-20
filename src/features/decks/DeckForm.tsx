@@ -134,10 +134,10 @@ export function DeckForm({ initial, title, submitLabel, onSubmit }: Props) {
         message="Your changes to this deck have not been saved."
         onClose={() => setDiscardAction(null)}
       >
-        <Button label="Keep editing" variant="secondary" onPress={() => setDiscardAction(null)} />
+        <Button label="Keep editing" onPress={() => setDiscardAction(null)} />
         <Button
           label="Discard"
-          variant="danger"
+          variant="secondary"
           onPress={() => {
             // Stop guarding first, then leave once that has taken effect.
             setLeave(() => discardAction);

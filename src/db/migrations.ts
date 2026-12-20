@@ -17,6 +17,44 @@ export const migrations: readonly string[] = [
     updated_at INTEGER NOT NULL
   );
   `,
+  // 2: notes, their forward and reverse cards, and tags shared across decks.
+  // Tags match on name_key (lowercased in code) because SQLite's NOCASE folds only ASCII.
+  `
+  CREATE TABLE notes (
+    id TEXT PRIMARY KEY NOT NULL,
+    deck_id TEXT NOT NULL REFERENCES decks (id) ON DELETE CASCADE,
+    front TEXT NOT NULL,
+    back TEXT NOT NULL,
+    example TEXT,
+    note TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX notes_deck_id ON notes (deck_id);
+
+  CREATE TABLE cards (
+    id TEXT PRIMARY KEY NOT NULL,
+    note_id TEXT NOT NULL REFERENCES notes (id) ON DELETE CASCADE,
+    direction TEXT NOT NULL CHECK (direction IN ('forward', 'reverse')),
+    due INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    UNIQUE (note_id, direction)
+  );
+  CREATE INDEX cards_due ON cards (due);
+
+  CREATE TABLE tags (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    name_key TEXT NOT NULL UNIQUE
+  );
+
+  CREATE TABLE note_tags (
+    note_id TEXT NOT NULL REFERENCES notes (id) ON DELETE CASCADE,
+    tag_id TEXT NOT NULL REFERENCES tags (id) ON DELETE CASCADE,
+    PRIMARY KEY (note_id, tag_id)
+  );
+  CREATE INDEX note_tags_tag_id ON note_tags (tag_id);
+  `,
 ];
 
 /** Brings the schema up to date. Each migration runs in its own transaction. */

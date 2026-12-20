@@ -25,17 +25,28 @@ async function addDeck(name: string, options: { language?: string } = {}) {
   await fireEvent.press(screen.getByRole('button', { name: 'Create deck' }));
 }
 
+/** Creating a deck opens the card editor on top of it; close it to see the deck. */
+async function closeCardEditor() {
+  await screen.findByRole('header', { name: 'New card' });
+  await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+  await screen.findByText('No cards yet');
+}
+
 describe('adding a deck', () => {
   it('saves the deck and opens it', async () => {
     await openApp();
 
     await addDeck('Norsk', { language: 'Norwegian (Bokmål)' });
 
-    expect(await screen.findByText('No notes yet')).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'New card' })).toBeOnTheScreen();
+    expect(screen).toHavePathnameWithParams(expect.stringMatching(/\/notes\/new$/));
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+
+    expect(await screen.findByText('No cards yet')).toBeOnTheScreen();
     expect(screen).toHavePathnameWithParams(expect.stringMatching(/^\/decks\/[0-9a-f-]{36}$/));
     expect(screen.getByRole('header', { name: 'Norsk' })).toBeOnTheScreen();
     expect(screen.getByText('Norwegian (Bokmål) → English')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: '+  Add first note' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '+  Add cards' })).toBeEnabled();
     expect(screen.queryByText('Front language')).toBeNull();
   });
 
@@ -77,10 +88,10 @@ describe('adding a deck', () => {
   it('lists added decks on Home by name', async () => {
     await openApp();
     await addDeck('spansk');
-    await screen.findByText('No notes yet');
+    await closeCardEditor();
     await act(() => router.back());
     await addDeck('Norsk', { language: 'Norwegian (Bokmål)' });
-    await screen.findByText('No notes yet');
+    await closeCardEditor();
     await act(() => router.back());
 
     const names = await screen.findAllByText(/^(Norsk|spansk)$/);
@@ -119,7 +130,7 @@ describe('deck menu', () => {
   async function openNewDeck() {
     await openApp();
     await addDeck('Norsk');
-    await screen.findByText('No notes yet');
+    await closeCardEditor();
   }
 
   async function openMenu() {
@@ -158,7 +169,7 @@ describe('deck menu', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(screen.queryByText('Delete deck?')).toBeNull();
-    expect(screen.getByText('No notes yet')).toBeOnTheScreen();
+    expect(screen.getByText('No cards yet')).toBeOnTheScreen();
   });
 
   it('deletes the deck after confirmation and returns Home', async () => {
@@ -182,6 +193,16 @@ describe('deck menu', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Delete deck' }));
 
     expect(await screen.findByText('No decks yet')).toBeOnTheScreen();
+  });
+
+  it('opens the deck menu when a Home row is long-pressed', async () => {
+    await openNewDeck();
+    await act(() => router.back());
+
+    await fireEvent(await screen.findByText('Norsk'), 'longPress');
+
+    expect(await screen.findByRole('button', { name: 'Add cards' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Edit deck' })).toBeOnTheScreen();
   });
 
   it('says so when the deck does not exist', async () => {

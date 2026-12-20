@@ -1,0 +1,62 @@
+appId: com.merisaar.studycorner
+---
+# Add cards right after creating a deck, then add more, filter, edit and delete in the Cards list.
+- launchApp:
+    clearState: true
+- tapOn: "Create your first deck"
+- tapOn: "Name, required"
+- inputText: "Norsk"
+- tapOn: "Create deck"
+
+- assertVisible: "New card"
+- tapOn: "Front, Norwegian \\(Bokmål\\), required"
+- inputText: "hus"
+- tapOn: "Back, English, required"
+- inputText: "house"
+- tapOn: "Tags"
+- inputText: "noun"
+- tapOn: "Save card"
+- tapOn: "Front, Norwegian \\(Bokmål\\), required"
+- inputText: "lope"
+- tapOn: "Back, English, required"
+- inputText: "run"
+- tapOn: "Tags"
+- inputText: "verb"
+- tapOn: "Save card"
+- tapOn: "Close"
+- assertVisible: "Flashcards coming soon"
+
+- back
+- tapOn: "More actions for Norsk"
+- tapOn: "Add cards"
+- assertVisible: "New card"
+- tapOn: "Front, Norwegian \\(Bokmål\\), required"
+- inputText: "bil"
+- tapOn: "Back, English, required"
+- inputText: "car"
+- tapOn: "Save card"
+- tapOn: "Close"
+
+- tapOn: "More actions for Norsk"
+- tapOn: "Cards"
+- assertVisible: "hus"
+- assertVisible: "bil"
+- tapOn: "Tag filter: verb"
+- assertVisible: "lope"
+- assertNotVisible: "hus"
+- tapOn: "Tag filter: All"
+
+- tapOn: "hus"
+- assertVisible: "Edit card"
+- tapOn: "Back, English, required"
+- eraseText
+- inputText: "a house"
+- tapOn: "Save changes"
+- assertVisible: "a house"
+
+- tapOn: "More actions for lope"
+- tapOn: "Delete card"
+- assertVisible: "Delete card\\?"
+- tapOn: "Delete card"
+- assertNotVisible: "lope"
+- assertVisible: "hus"

@@ -29,7 +29,7 @@ describe('migrate', () => {
     await migrate(db);
 
     expect(await userVersion()).toBe(migrations.length);
-    expect(await tableNames()).toEqual(['decks']);
+    expect(await tableNames()).toEqual(['cards', 'decks', 'note_tags', 'notes', 'tags']);
   });
 
   it('does nothing when the schema is already up to date', async () => {

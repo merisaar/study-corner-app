@@ -33,6 +33,15 @@ export default function RootLayout() {
             sheetCornerRadius: 16,
           }}
         />
+        <Stack.Screen name="decks/[id]/cards" options={{ title: 'Cards' }} />
+        <Stack.Screen
+          name="decks/[id]/notes/new"
+          options={{ title: 'New card', presentation: 'fullScreenModal', headerShown: false }}
+        />
+        <Stack.Screen
+          name="notes/[noteId]"
+          options={{ title: 'Edit card', presentation: 'fullScreenModal', headerShown: false }}
+        />
       </Stack>
       <StatusBar style="auto" />
     </DatabaseProvider>

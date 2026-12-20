@@ -12,7 +12,10 @@ function Probe({ onContext }: { onContext: (context: RepoContext) => void }) {
   useEffect(() => {
     onContext(context);
     context.db
-      .getAllAsync<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'", [])
+      .getAllAsync<{ name: string }>(
+        "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+        [],
+      )
       .then((rows) => setTables(rows.map((row) => row.name).join(',')));
   }, [context, onContext]);
 
@@ -29,9 +32,11 @@ describe('DatabaseProvider', () => {
       </DatabaseProvider>,
     );
 
-    expect(await screen.findByText('tables: decks')).toBeOnTheScreen();
+    expect(await screen.findByText('tables: cards,decks,note_tags,notes,tags')).toBeOnTheScreen();
     const context: RepoContext = onContext.mock.calls[0][0];
-    expect(context.newId()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(context.newId()).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
     expect(context.newId()).not.toBe(context.newId());
     expect(context.now()).toBeGreaterThan(Date.UTC(2026, 0, 1));
   });

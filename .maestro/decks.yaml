@@ -11,7 +11,9 @@ appId: com.merisaar.studycorner
 - assertVisible: "Discard changes?"
 - tapOn: "Keep editing"
 - tapOn: "Create deck"
-- assertVisible: "No notes yet"
+- assertVisible: "New card"
+- tapOn: "Close"
+- assertVisible: "No cards yet"
 - assertVisible: "Norwegian \\(Bokmål\\) → English"
 - back
 - assertVisible: "Norsk"

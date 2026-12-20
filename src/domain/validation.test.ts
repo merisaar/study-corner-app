@@ -1,4 +1,4 @@
-import { DEFAULT_NEW_PER_DAY, ValidationError, validateDeck } from './validation';
+import { DEFAULT_NEW_PER_DAY, ValidationError, validateDeck, validateNote } from './validation';
 
 function fieldOf(run: () => unknown): string | undefined {
   try {
@@ -47,5 +47,24 @@ describe('validateDeck', () => {
 
   it('allows zero new cards per day', () => {
     expect(validateDeck({ name: 'Deck', newPerDay: 0 }).newPerDay).toBe(0);
+  });
+});
+
+describe('validateNote', () => {
+  it('trims fields, turns blank optional fields into null and cleans tags', () => {
+    expect(
+      validateNote({ front: ' hus ', back: ' house ', example: '  ', tags: 'noun Noun A1' }),
+    ).toEqual({ front: 'hus', back: 'house', example: null, note: null, tags: ['noun', 'A1'] });
+  });
+
+  it('keeps accented and non-Latin text unchanged', () => {
+    const note = validateNote({ front: 'blåbærsyltetøy', back: 'черничный джем', note: '果酱' });
+
+    expect(note).toMatchObject({ front: 'blåbærsyltetøy', back: 'черничный джем', note: '果酱' });
+  });
+
+  it('requires front and back', () => {
+    expect(fieldOf(() => validateNote({ front: ' ', back: 'house' }))).toBe('front');
+    expect(fieldOf(() => validateNote({ front: 'hus', back: '' }))).toBe('back');
   });
 });
