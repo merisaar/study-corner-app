@@ -66,9 +66,12 @@ export function NoCards({ deckId }: { deckId: string }) {
           label="+  Add cards"
           onPress={() => router.push({ pathname: '/decks/[id]/notes/new', params: { id: deckId } })}
         />
+        <Button
+          label="Paste import"
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/decks/[id]/import', params: { id: deckId } })}
+        />
       </View>
-      {/* Paste import arrives in a later Phase 1 PR. */}
-      <Text style={[styles.hint, { color: colors.textMuted }]}>or Paste import</Text>
     </View>
   );
 }
@@ -168,6 +171,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     marginTop: 16,
     marginBottom: 4,
+    gap: 12,
   },
   chipBar: {
     flexGrow: 0,

@@ -1,0 +1,38 @@
+appId: com.merisaar.studycorner
+---
+# Paste rows into an empty deck, preview them, import, then review the new cards.
+- launchApp:
+    clearState: true
+- tapOn: "Create your first deck"
+- tapOn: "Name, required"
+- inputText: "Everyday words"
+- tapOn: "Create deck"
+- tapOn: "Close"
+- tapOn: "Paste import"
+- tapOn: "Rows to import"
+- inputText: "hus;house;Et hus."
+- pressKey: Enter
+- inputText: "blåbær;blueberry"
+- pressKey: Enter
+- inputText: "katt"
+- tapOn: "Preview"
+- assertVisible: "To add: 2"
+- assertVisible: "Invalid: 1"
+- assertVisible: "Missing back"
+- tapOn: "Import 2 notes"
+- assertVisible: "1 / 2"
+- tapOn: "Show answer"
+- tapOn: "Good, next in .*"
+- assertVisible: "2 / 2"
+- back
+- assertVisible: "0 due · 1 new"
+
+# Importing the same row again only finds a duplicate, which is skipped.
+- longPressOn: "Everyday words"
+- tapOn: "Paste import"
+- tapOn: "Rows to import"
+- inputText: "hus;house"
+- tapOn: "Preview"
+- assertVisible: "Duplicates: 1"
+- assertVisible: "Duplicate, skipped"
+- assertVisible: "Import 0 notes"
