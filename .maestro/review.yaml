@@ -5,7 +5,7 @@ appId: com.merisaar.studycorner
     clearState: true
 - tapOn: "Create your first deck"
 - tapOn: "Name, required"
-- inputText: "Norsk"
+- inputText: "Everyday words"
 - tapOn: "Create deck"
 - tapOn: "Front, required"
 - inputText: "hus"
@@ -30,11 +30,11 @@ appId: com.merisaar.studycorner
 - stopApp
 - launchApp
 - assertVisible: "0 due · 0 new"
-- tapOn: "Norsk"
+- tapOn: "Everyday words"
 - assertVisible: "All caught up"
 
 - tapOn: "Back to decks"
-- longPressOn: "Norsk"
+- longPressOn: "Everyday words"
 - tapOn: "Reset progress"
 - assertVisible: "Reset progress?"
 # The menu has closed, so this is the confirm button.

@@ -5,7 +5,7 @@ appId: com.merisaar.studycorner
     clearState: true
 - tapOn: "Create your first deck"
 - tapOn: "Name, required"
-- inputText: "Norsk"
+- inputText: "Everyday words"
 - tapOn: "Front language: Norwegian \\(Bokmål\\)"
 - tapOn: "Back language: English"
 - tapOn: "Create deck"
@@ -29,7 +29,7 @@ appId: com.merisaar.studycorner
 - assertVisible: "Show answer"
 
 - back
-- tapOn: "More actions for Norsk"
+- tapOn: "More actions for Everyday words"
 - tapOn: "Add cards"
 - assertVisible: "New card"
 - tapOn: "Front, Norwegian \\(Bokmål\\), required"
@@ -39,7 +39,7 @@ appId: com.merisaar.studycorner
 - tapOn: "Save card"
 - tapOn: "Close"
 
-- tapOn: "More actions for Norsk"
+- tapOn: "More actions for Everyday words"
 - tapOn: "Cards"
 - assertVisible: "hus"
 - assertVisible: "bil"
