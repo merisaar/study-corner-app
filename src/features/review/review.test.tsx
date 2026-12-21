@@ -104,6 +104,20 @@ describe('reviewing a deck', () => {
     expect(await screen.findByText('2 cards reviewed')).toBeOnTheScreen();
   });
 
+  it('moves on after Hard, even when a card graded Again gets a short interval', async () => {
+    await deckWithCards({ front: 'hus', back: 'house' });
+
+    await gradeCurrent('Again');
+    expect(await screen.findByText('2 / 2')).toBeOnTheScreen();
+    // After Again the card is relearning, so Hard gives it only minutes.
+    await fireEvent.press(screen.getByRole('button', { name: 'Show answer' }));
+    expect(await screen.findByRole('button', { name: /^Hard, next in \d+m$/ })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: /^Hard, next in/ }));
+
+    expect(await screen.findByText('Session complete')).toBeOnTheScreen();
+    expect(screen.getByText('2 cards reviewed')).toBeOnTheScreen();
+  });
+
   it('shows the reverse card the next day, with the back as the prompt', async () => {
     await deckWithCards({ front: 'hus', back: 'house' });
     await gradeCurrent('Good');

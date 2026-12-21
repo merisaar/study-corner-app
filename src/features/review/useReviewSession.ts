@@ -4,10 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useRepoContext } from '../../db/DatabaseProvider';
 import { listReviewCards, recordReview, type ReviewCard } from '../../db/reviews';
 import { dueCards, nextNewBatch } from '../../domain/queue';
-import { getScheduler, type GradeOutcome, previewGrades } from '../../domain/scheduling';
-
-/** Cards due again within this time come back later in the same session. */
-const REQUEUE_WITHIN = 60 * 60 * 1000;
+import { AGAIN, getScheduler, type GradeOutcome, previewGrades } from '../../domain/scheduling';
 
 /** The start of the local calendar day containing `time`. */
 export function localDayStart(time: number): number {
@@ -154,8 +151,9 @@ export function useReviewSession(deckId: string, { practice = false } = {}) {
       reviewed.current += 1;
       graded.current = true;
       await recordReview(context, card.id, outcome.next, outcome.log);
-      // A card that is due again soon (such as after Again) comes back this session.
-      if (outcome.next.due - outcome.log.reviewedAt < REQUEUE_WITHIN) {
+      // Only Again brings a card back this session; Hard, Good and Easy move on, even
+      // when the scheduler gives a short learning step (the card is then due soon).
+      if (outcome.grade === AGAIN) {
         queue.current.push({ ...card, ...outcome.next, isNew: false });
       }
       if (!show(false)) await finish();
