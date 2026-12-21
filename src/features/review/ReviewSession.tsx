@@ -20,9 +20,14 @@ import { NoCards } from '../notes/DeckNotesList';
 import { useCardMotion } from './useCardMotion';
 import { useReviewSession } from './useReviewSession';
 
-/** The deck's flashcard view: review due and new cards, then a short summary. */
-export function ReviewSession({ deckId }: { deckId: string }) {
-  const { session, reveal, grade, studyMore, practiceAgain } = useReviewSession(deckId);
+/**
+ * The deck's flashcard view: review due and new cards, then a short summary.
+ * With `practice`, it opens straight into Practice all.
+ */
+export function ReviewSession({ deckId, practice }: { deckId: string; practice?: boolean }) {
+  const { session, reveal, grade, next, studyMore, practiceAll } = useReviewSession(deckId, {
+    practice,
+  });
 
   switch (session.status) {
     case 'loading':
@@ -34,6 +39,8 @@ export function ReviewSession({ deckId }: { deckId: string }) {
         <Resting
           title="All caught up"
           message="Nothing is due right now. Come back later, or add more cards from the ⋯ menu."
+          onPracticeAll={practiceAll}
+          practiceLabel="Practice this deck"
         />
       );
     case 'done':
@@ -45,7 +52,8 @@ export function ReviewSession({ deckId }: { deckId: string }) {
           }`}
           announce
           onStudyMore={session.canStudyMore ? studyMore : undefined}
-          onPracticeAgain={session.canPracticeAgain ? practiceAgain : undefined}
+          onPracticeAll={practiceAll}
+          practiceLabel={session.canStudyMore ? 'Practice all' : 'Practice this deck'}
         />
       );
     case 'studying':
@@ -59,6 +67,7 @@ export function ReviewSession({ deckId }: { deckId: string }) {
           practice={session.practice}
           onReveal={reveal}
           onGrade={grade}
+          onNext={next}
         />
       );
   }
@@ -73,6 +82,7 @@ function Flashcard({
   practice,
   onReveal,
   onGrade,
+  onNext,
 }: {
   card: ReviewCard;
   revealed: boolean;
@@ -82,6 +92,7 @@ function Flashcard({
   practice: boolean;
   onReveal: () => void;
   onGrade: (outcome: GradeOutcome) => void;
+  onNext: () => void;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -167,15 +178,13 @@ function Flashcard({
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: 20 + insets.bottom }]}>
-        {revealed ? (
+        {revealed && practice ? (
+          // Practice saves nothing, so there is nothing to rate.
+          <Button label="Next" onPress={onNext} />
+        ) : revealed ? (
           <View style={styles.grades}>
             {outcomes.map((outcome) => (
-              <GradeButton
-                key={outcome.grade}
-                outcome={outcome}
-                practice={practice}
-                onPress={onGrade}
-              />
+              <GradeButton key={outcome.grade} outcome={outcome} onPress={onGrade} />
             ))}
           </View>
         ) : (
@@ -206,12 +215,9 @@ const GRADE_COLOR: Record<string, keyof ThemeColors> = {
 
 function GradeButton({
   outcome,
-  practice,
   onPress,
 }: {
   outcome: GradeOutcome;
-  /** In practice nothing is scheduled, so the interval is left out. */
-  practice: boolean;
   onPress: (outcome: GradeOutcome) => void;
 }) {
   const { colors } = useTheme();
@@ -220,9 +226,7 @@ function GradeButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={
-        practice ? outcome.label : `${outcome.label}, next in ${outcome.interval}`
-      }
+      accessibilityLabel={`${outcome.label}, next in ${outcome.interval}`}
       onPress={() => onPress(outcome)}
       style={({ pressed }) => [
         styles.grade,
@@ -230,9 +234,7 @@ function GradeButton({
       ]}
     >
       <Text style={[styles.gradeLabel, { color }]}>{outcome.label}</Text>
-      {practice ? null : (
-        <Text style={[styles.gradeInterval, { color: colors.textMuted }]}>+{outcome.interval}</Text>
-      )}
+      <Text style={[styles.gradeInterval, { color: colors.textMuted }]}>+{outcome.interval}</Text>
     </Pressable>
   );
 }
@@ -243,13 +245,15 @@ function Resting({
   message,
   announce,
   onStudyMore,
-  onPracticeAgain,
+  onPracticeAll,
+  practiceLabel = 'Practice this deck',
 }: {
   title: string;
   message: string;
   announce?: boolean;
   onStudyMore?: () => void;
-  onPracticeAgain?: () => void;
+  onPracticeAll?: () => void;
+  practiceLabel?: string;
 }) {
   const { colors } = useTheme();
   const router = useRouter();
@@ -272,19 +276,24 @@ function Resting({
       <Text style={[styles.restMessage, { color: colors.textMuted }]}>{message}</Text>
       <View style={styles.restActions}>
         {onStudyMore ? <Button label="Study more" onPress={onStudyMore} /> : null}
-        {onPracticeAgain ? (
-          <Button
-            label="Practice again"
-            variant={onStudyMore ? 'secondary' : 'primary'}
-            onPress={onPracticeAgain}
-            accessibilityHint="Goes through these cards again without changing when they are due"
-          />
-        ) : null}
         <Button
           label="Back to decks"
-          variant={onStudyMore || onPracticeAgain ? 'secondary' : 'primary'}
+          variant={onStudyMore ? 'secondary' : 'primary'}
           onPress={() => router.back()}
         />
+        {onPracticeAll ? (
+          <>
+            <Button
+              label={practiceLabel}
+              variant="secondary"
+              onPress={onPracticeAll}
+              accessibilityHint="Goes through every card in this deck without changing when they are due"
+            />
+            <Text style={[styles.restNote, { color: colors.textMuted }]}>
+              Doesn’t affect your schedule
+            </Text>
+          </>
+        ) : null}
       </View>
     </View>
   );
@@ -293,6 +302,10 @@ function Resting({
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
+  },
+  restNote: {
+    fontSize: 14,
+    textAlign: 'center',
   },
   progressRow: {
     flexDirection: 'row',

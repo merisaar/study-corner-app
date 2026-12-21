@@ -1,0 +1,78 @@
+appId: com.merisaar.studycorner
+---
+# Leaving a deck and coming back: reviewed cards do not show up again, and
+# Practice all goes through every card without changing what is due.
+- launchApp:
+    clearState: true
+- tapOn: "Create your first deck"
+- tapOn: "Name, required"
+- inputText: "Norsk"
+- tapOn: "Create deck"
+- tapOn: "Front, required"
+- inputText: "hus"
+- tapOn: "Back, required"
+- inputText: "house"
+- tapOn: "Save card"
+- tapOn: "Front, required"
+- inputText: "bil"
+- tapOn: "Back, required"
+- inputText: "car"
+- tapOn: "Save card"
+- tapOn: "Front, required"
+- inputText: "katt"
+- tapOn: "Back, required"
+- inputText: "cat"
+- tapOn: "Save card"
+- tapOn: "Close"
+
+# Review one card, then leave mid-session.
+- assertVisible: "1 / 3"
+- tapOn: "Show answer"
+- tapOn: "Good, next in .*"
+- assertVisible: "2 / 3"
+- back
+- assertVisible: "0 due · 2 new"
+
+# Coming back shows only the two cards not yet reviewed.
+- tapOn: "Norsk"
+- assertVisible: "1 / 2"
+- tapOn: "Show answer"
+- tapOn: "Good, next in .*"
+- assertVisible: "2 / 2"
+- tapOn: "Show answer"
+- tapOn: "Good, next in .*"
+- assertVisible: "Session complete"
+- assertVisible: "2 cards reviewed"
+- tapOn: "Back to decks"
+- assertVisible: "0 due · 0 new"
+
+# Coming back again, twice: nothing to review.
+- tapOn: "Norsk"
+- assertVisible: "All caught up"
+- assertNotVisible: "Show answer"
+- back
+- assertVisible: "0 due · 0 new"
+- tapOn: "Norsk"
+- assertVisible: "All caught up"
+
+# Practice all from the caught-up screen covers every card (3 notes, 2 cards each).
+- assertVisible: "Doesn’t affect your schedule"
+- tapOn: "Practice this deck"
+- assertVisible: "Practice · your schedule won’t change"
+- assertVisible: "1 / 6"
+- tapOn: "Show answer"
+- assertNotVisible: "Good, next in .*"
+- tapOn: "Next"
+- assertVisible: "2 / 6"
+- back
+- assertVisible: "0 due · 0 new"
+- tapOn: "Norsk"
+- assertVisible: "All caught up"
+- back
+
+# Practice all from the deck's menu on Home, then nothing has become due.
+- longPressOn: "Norsk"
+- tapOn: "Practice this deck"
+- assertVisible: "1 / 6"
+- back
+- assertVisible: "0 due · 0 new"

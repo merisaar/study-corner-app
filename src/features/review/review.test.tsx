@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
 const DAY = 24 * 60 * 60 * 1000;
+const PRACTICE = /^Practice (all|this deck)$/;
 // Noon local time, so "the next day" is never the same calendar day.
 const START = new Date(2026, 0, 5, 12).getTime();
 
@@ -130,27 +131,90 @@ describe('reviewing a deck', () => {
     expect(await screen.findByText('All caught up')).toBeOnTheScreen();
   });
 
-  it('practises the session again without changing the schedule', async () => {
+  it('practises every card in the deck without changing the schedule', async () => {
     await deckWithCards({ front: 'hus', back: 'house' });
     await gradeCurrent('Easy');
     await screen.findByText('Session complete');
+    expect(screen.getByText('Doesn’t affect your schedule')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Practice again' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Practice this deck' }));
 
+    // Both cards of the note, including the reverse one that is not due yet.
     expect(await screen.findByText('Practice · your schedule won’t change')).toBeOnTheScreen();
-    expect(screen.getByText('1 / 1')).toBeOnTheScreen();
+    expect(screen.getByText('1 / 2')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Show answer' }));
-    // No intervals in practice; Again shows the card once more.
-    await fireEvent.press(await screen.findByRole('button', { name: 'Again' }));
+    // Nothing is rated in practice: one Next button instead of the ratings.
+    expect(await screen.findByRole('button', { name: 'Next' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Again/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
     expect(await screen.findByText('2 / 2')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Show answer' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Good' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Next' }));
 
     expect(await screen.findByText('Practice complete')).toBeOnTheScreen();
     expect(screen.getByText('2 cards practised')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Back to decks' }));
-    // Easy put the card weeks away; practising did not bring it back.
+    // Practising did not bring anything forward.
     expect(await screen.findByText('0 due · 0 new')).toBeOnTheScreen();
+  });
+
+  it('does not offer Practice all for a deck without cards', async () => {
+    await deckWithCards();
+    await fireEvent.press(await screen.findByRole('button', { name: 'More actions for Norsk' }));
+    expect(await screen.findByRole('button', { name: 'Edit deck' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: PRACTICE })).toBeNull();
+  });
+
+  it('offers Practice all only in the ⋯ menu while cards are waiting', async () => {
+    await deckWithCards({ front: 'hus', back: 'house' });
+    expect(await screen.findByText('1 / 1')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: PRACTICE })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'More actions for Norsk' }));
+    expect(await screen.findByRole('button', { name: 'Practice all' })).toBeOnTheScreen();
+  });
+
+  it('offers Practice all when caught up and from the ⋯ menu', async () => {
+    await deckWithCards({ front: 'hus', back: 'house' });
+    await gradeCurrent('Easy');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Back to decks' }));
+    await fireEvent.press(await screen.findByText('Norsk'));
+
+    expect(await screen.findByText('All caught up')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Practice this deck' }));
+    expect(await screen.findByText('1 / 2')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'More actions for Norsk' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Practice this deck' }));
+    expect(await screen.findByText('1 / 2')).toBeOnTheScreen();
+    await act(() => router.back());
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'More actions for Norsk' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Practice this deck' }));
+    expect(await screen.findByText('Practice · your schedule won’t change')).toBeOnTheScreen();
+  });
+
+  it('resets a deck’s progress from its ⋯ menu after confirming', async () => {
+    await deckWithCards({ front: 'hus', back: 'house' });
+    await gradeCurrent('Easy');
+    await screen.findByText('Session complete');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'More actions for Norsk' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Reset progress' }));
+    expect(await screen.findByText('Reset progress?')).toBeOnTheScreen();
+    const buttons = screen.getAllByRole('button', { name: 'Reset progress' });
+    await fireEvent.press(buttons[buttons.length - 1]);
+
+    // The session starts over with the card as new.
+    expect(await screen.findByText('1 / 1')).toBeOnTheScreen();
+    await gradeCurrent('Easy');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Back to decks' }));
+    expect(await screen.findByText('0 due · 0 new')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'More actions for Norsk' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Reset progress' }));
+    const again = await screen.findAllByRole('button', { name: 'Reset progress' });
+    await fireEvent.press(again[again.length - 1]);
+    expect(await screen.findByText('0 due · 1 new')).toBeOnTheScreen();
   });
 
   it('offers Study more when more new cards are waiting', async () => {

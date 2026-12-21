@@ -30,7 +30,7 @@ export type Session =
       outcomes: GradeOutcome[];
       position: number;
       total: number;
-      /** Practising this session's cards again: grades are not saved. */
+      /** Practising every card in the deck: nothing is rated or saved. */
       practice: boolean;
     }
   | {
@@ -38,19 +38,31 @@ export type Session =
       reviewed: number;
       practice: boolean;
       canStudyMore: boolean;
-      canPracticeAgain: boolean;
     };
 
-/** Runs one deck's review session: due cards first, then a batch of new cards. */
-export function useReviewSession(deckId: string) {
+/** Shuffles a copy of `items` (Fisher–Yates). */
+function shuffled<T>(items: readonly T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+/**
+ * Runs one deck's review session: due cards first, then a batch of new cards.
+ * With `practice`, it starts with Practice all instead.
+ */
+export function useReviewSession(deckId: string, { practice = false } = {}) {
   const context = useRepoContext();
   const [session, setSession] = useState<Session>({ status: 'loading' });
   // Mutable session progress; the rendered state above is derived from it.
   const queue = useRef<ReviewCard[]>([]);
   const queued = useRef(new Set<string>());
   const reviewed = useRef(0);
-  // Cards graded in this session, for Practice again; and whether we are practising.
-  const studied = useRef(new Map<string, ReviewCard>());
+  // Whether a card has been rated in this session, and whether we are practising.
+  const graded = useRef(false);
   const practising = useRef(false);
 
   const show = useCallback((revealed: boolean, outcomes: GradeOutcome[] = []) => {
@@ -87,17 +99,29 @@ export function useReviewSession(deckId: string) {
       reviewed: reviewed.current,
       practice: practising.current,
       canStudyMore: more.length > 0,
-      canPracticeAgain: studied.current.size > 0,
     });
   }, [context, deckId]);
 
-  const start = useCallback(async () => {
+  /** Goes through every card in the deck in random order, without rating or saving anything. */
+  const practiceAll = useCallback(async () => {
     const cards = await listReviewCards(context, deckId);
+    practising.current = true;
+    reviewed.current = 0;
+    queue.current = shuffled(cards);
+    if (!show(false)) setSession({ status: 'empty' });
+  }, [context, deckId, show]);
+
+  const start = useCallback(async () => {
     queue.current = [];
     queued.current = new Set();
     reviewed.current = 0;
-    studied.current = new Map();
+    graded.current = false;
     practising.current = false;
+    if (practice) {
+      await practiceAll();
+      return;
+    }
+    const cards = await listReviewCards(context, deckId);
     if (cards.length === 0) {
       setSession({ status: 'empty' });
       return;
@@ -107,12 +131,12 @@ export function useReviewSession(deckId: string) {
     queue.current.push(...due);
     await addNewBatch(cards);
     if (!show(false)) setSession({ status: 'caught-up' });
-  }, [addNewBatch, context, deckId, show]);
+  }, [addNewBatch, context, deckId, practice, practiceAll, show]);
 
   // Start (or restart) whenever the deck comes into view, unless a session is under way.
   useFocusEffect(
     useCallback(() => {
-      if (studied.current.size === 0 && !practising.current) start();
+      if (!graded.current && !practising.current) start();
     }, [start]),
   );
 
@@ -128,14 +152,8 @@ export function useReviewSession(deckId: string) {
       const card = queue.current.shift();
       if (card === undefined) return;
       reviewed.current += 1;
-      if (practising.current) {
-        // Practice leaves the schedule alone; Again just shows the card once more.
-        if (outcome.grade === 1) queue.current.push(card);
-        if (!show(false)) await finish();
-        return;
-      }
+      graded.current = true;
       await recordReview(context, card.id, outcome.next, outcome.log);
-      if (!studied.current.has(card.id)) studied.current.set(card.id, card);
       // A card that is due again soon (such as after Again) comes back this session.
       if (outcome.next.due - outcome.log.reviewedAt < REQUEUE_WITHIN) {
         queue.current.push({ ...card, ...outcome.next, isNew: false });
@@ -154,13 +172,12 @@ export function useReviewSession(deckId: string) {
     if (!show(false)) await finish();
   }, [addNewBatch, context, deckId, finish, show]);
 
-  /** Goes through this session's cards once more without changing their schedule. */
-  const practiceAgain = useCallback(() => {
-    practising.current = true;
-    reviewed.current = 0;
-    queue.current = [...studied.current.values()];
-    show(false);
-  }, [show]);
+  /** In practice: moves on to the next card. Nothing is saved. */
+  const next = useCallback(async () => {
+    if (queue.current.shift() === undefined) return;
+    reviewed.current += 1;
+    if (!show(false)) await finish();
+  }, [finish, show]);
 
-  return { session, reveal, grade, studyMore, practiceAgain };
+  return { session, reveal, grade, next, studyMore, practiceAll };
 }

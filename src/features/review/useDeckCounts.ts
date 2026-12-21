@@ -6,13 +6,23 @@ import { dueCards, nextNewBatch } from '../../domain/queue';
 import { useFocusLoad } from '../../ui/useFocusLoad';
 import { localDayStart } from './useReviewSession';
 
-export type DeckCounts = { due: number; new: number };
+/** Due and new counts as a session would start now, and the deck's total number of cards. */
+export type DeckCounts = { due: number; new: number; cards: number };
 
 /**
  * Due and new counts per deck id, as a review session would start now: every due
- * card, and the next batch of new cards.
+ * card, and the next batch of new cards. The second value reloads them.
  */
-export function useDeckCounts(): Map<string, DeckCounts> | undefined {
+/**
+ * The deck menu's practice label: "Practice all" while cards are waiting for review,
+ * "Practice this deck" once there is nothing left to review, none for an empty deck.
+ */
+export function practiceLabel(counts: DeckCounts | undefined): string | undefined {
+  if (counts === undefined || counts.cards === 0) return undefined;
+  return counts.due + counts.new > 0 ? 'Practice all' : 'Practice this deck';
+}
+
+export function useDeckCounts(): [Map<string, DeckCounts> | undefined, () => void] {
   const context = useRepoContext();
   const load = useCallback(async () => {
     const byDeck = await listQueueCardsByDeck(context);
@@ -22,9 +32,10 @@ export function useDeckCounts(): Map<string, DeckCounts> | undefined {
       counts.set(deckId, {
         due: dueCards(cards, now).length,
         new: nextNewBatch(cards, localDayStart(now)).length,
+        cards: cards.length,
       });
     }
     return counts;
   }, [context]);
-  return useFocusLoad(load)[0];
+  return useFocusLoad(load);
 }
