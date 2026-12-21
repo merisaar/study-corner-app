@@ -2,7 +2,7 @@ import { createDeck } from './decks';
 import { initDatabase } from './migrations';
 import { createNote, deleteNote } from './notes';
 import type { CardState, ReviewLogEntry } from '../domain/scheduling';
-import { listQueueCardsByDeck, listReviewCards, recordReview } from './reviews';
+import { listQueueCardsByDeck, listReviewCards, recordReview, resetDeckProgress } from './reviews';
 import { createTestContext, createTestDb, type TestDb } from './testing/testDb';
 import type { RepoContext } from './types';
 
@@ -143,5 +143,40 @@ describe('listQueueCardsByDeck', () => {
 
     expect(byDeck.get(deckId)).toHaveLength(2);
     expect(byDeck.get(other)?.[0]).toMatchObject({ isNew: true, introducedAt: null });
+  });
+});
+
+describe('resetDeckProgress', () => {
+  it('makes the deck’s cards new again and deletes their history, leaving other decks alone', async () => {
+    const other = (await createDeck(ctx, { name: 'Spansk' })).id;
+    await createNote(ctx, deckId, { front: 'hus', back: 'house', tags: 'A1' });
+    await createNote(ctx, other, { front: 'casa', back: 'house' });
+    const [card] = await listReviewCards(ctx, deckId);
+    const [otherCard] = await listReviewCards(ctx, other);
+    await recordReview(ctx, card.id, reviewed, log);
+    await recordReview(ctx, otherCard.id, reviewed, log);
+    setTime(7000);
+
+    await resetDeckProgress(ctx, deckId);
+
+    const cards = await listReviewCards(ctx, deckId);
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toMatchObject({
+      front: 'hus',
+      tags: ['A1'],
+      state: 0,
+      scheduleStatus: 'new',
+      due: 7000,
+      lastReview: null,
+      stability: 0,
+      reps: 0,
+      lapses: 0,
+      isNew: true,
+      introducedAt: null,
+    });
+    expect(await db.getAllAsync('SELECT card_id FROM review_logs', [])).toEqual([
+      { card_id: otherCard.id },
+    ]);
+    expect((await listReviewCards(ctx, other))[0]).toMatchObject({ reps: 1, isNew: false });
   });
 });

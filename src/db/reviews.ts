@@ -146,3 +146,25 @@ export async function listQueueCardsByDeck({ db }: RepoContext): Promise<Map<str
   }
   return byDeck;
 }
+
+/**
+ * Makes every card in a deck new again: clears its FSRS state and deletes its
+ * review history, in one transaction. Notes, cards and tags stay.
+ */
+export async function resetDeckProgress({ db, now }: RepoContext, deckId: string): Promise<void> {
+  const time = now();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `DELETE FROM review_logs
+       WHERE card_id IN (SELECT c.id FROM cards c JOIN notes n ON n.id = c.note_id WHERE n.deck_id = ?)`,
+      [deckId],
+    );
+    await db.runAsync(
+      `UPDATE cards SET state = 0, schedule_status = 'new', due = ?, last_review = NULL,
+         stability = 0, stability_fast = 0, difficulty = 0, scheduled_days = 0, learning_step = 0,
+         reps = 0, lapses = 0, updated_at = ?
+       WHERE note_id IN (SELECT id FROM notes WHERE deck_id = ?)`,
+      [time, time, deckId],
+    );
+  });
+}
