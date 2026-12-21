@@ -6,7 +6,7 @@ appId: com.merisaar.studycorner
 - tapOn: "Create your first deck"
 - assertVisible: "New deck"
 - tapOn: "Name, required"
-- inputText: "Norsk"
+- inputText: "Everyday words"
 - tapOn: "Close"
 - assertVisible: "Discard changes?"
 - tapOn: "Keep editing"
@@ -18,25 +18,25 @@ appId: com.merisaar.studycorner
 - assertVisible: "No cards yet"
 - assertVisible: "Norwegian \\(Bokmål\\) → English"
 - back
-- assertVisible: "Norsk"
+- assertVisible: "Everyday words"
 
 - stopApp
 - launchApp
-- assertVisible: "Norsk"
+- assertVisible: "Everyday words"
 
-- tapOn: "More actions for Norsk"
+- tapOn: "More actions for Everyday words"
 - tapOn: "Edit deck"
 - assertVisible: "Deck settings"
 - tapOn: "Front language: English"
 - tapOn: "Save changes"
 - assertVisible: "English → English"
 
-- tapOn: "More actions for Norsk"
+- tapOn: "More actions for Everyday words"
 - tapOn: "Delete deck"
 - assertVisible: "Delete deck\\?"
 - tapOn: "Cancel"
-- assertVisible: "Norsk"
-- tapOn: "More actions for Norsk"
+- assertVisible: "Everyday words"
+- tapOn: "More actions for Everyday words"
 - tapOn: "Delete deck"
 - tapOn: "Delete deck"
 - assertVisible: "No decks yet"

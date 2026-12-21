@@ -90,6 +90,14 @@ export function DeckMenu({
           }}
         />
         <Button
+          label="Paste import"
+          variant="secondary"
+          onPress={() => {
+            setSheet(null);
+            router.push({ pathname: '/decks/[id]/import', params: { id: deck.id } });
+          }}
+        />
+        <Button
           label="Cards"
           variant="secondary"
           onPress={() => {

@@ -10,7 +10,7 @@ appId: com.merisaar.studycorner
 
 - tapOn: "Create your first deck"
 - tapOn: "Name, required"
-- inputText: "Norsk"
+- inputText: "Everyday words"
 - tapOn: "Close"
 - assertVisible: "Discard changes\\?"
 - tapOn: "Discard"

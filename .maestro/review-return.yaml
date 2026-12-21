@@ -6,7 +6,7 @@ appId: com.merisaar.studycorner
     clearState: true
 - tapOn: "Create your first deck"
 - tapOn: "Name, required"
-- inputText: "Norsk"
+- inputText: "Everyday words"
 - tapOn: "Create deck"
 - tapOn: "Front, required"
 - inputText: "hus"
@@ -34,7 +34,7 @@ appId: com.merisaar.studycorner
 - assertVisible: "0 due · 2 new"
 
 # Coming back shows only the two cards not yet reviewed.
-- tapOn: "Norsk"
+- tapOn: "Everyday words"
 - assertVisible: "1 / 2"
 - tapOn: "Show answer"
 - tapOn: "Good, next in .*"
@@ -47,12 +47,12 @@ appId: com.merisaar.studycorner
 - assertVisible: "0 due · 0 new"
 
 # Coming back again, twice: nothing to review.
-- tapOn: "Norsk"
+- tapOn: "Everyday words"
 - assertVisible: "All caught up"
 - assertNotVisible: "Show answer"
 - back
 - assertVisible: "0 due · 0 new"
-- tapOn: "Norsk"
+- tapOn: "Everyday words"
 - assertVisible: "All caught up"
 
 # Practice all from the caught-up screen covers every card (3 notes, 2 cards each).
@@ -66,12 +66,12 @@ appId: com.merisaar.studycorner
 - assertVisible: "2 / 6"
 - back
 - assertVisible: "0 due · 0 new"
-- tapOn: "Norsk"
+- tapOn: "Everyday words"
 - assertVisible: "All caught up"
 - back
 
 # Practice all from the deck's menu on Home, then nothing has become due.
-- longPressOn: "Norsk"
+- longPressOn: "Everyday words"
 - tapOn: "Practice this deck"
 - assertVisible: "1 / 6"
 - back
