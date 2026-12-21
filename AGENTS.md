@@ -15,7 +15,7 @@ StudyCorner is an offline-first Android (later iOS) app for language study. Read
 - `src/db/`: schema, migrations, repositories; the only place that contains SQL
 - `src/domain/`: pure logic (scheduling, import parsing); no React or Expo imports
 - `src/features/<feature>/`: components and hooks for one feature; `src/ui/`: shared components and theme tokens
-- `docs/`: any extra agent docs go here, linked from this file; keep this file under 60 lines
+- `docs/`: any extra agent docs go here, linked from this file (sharing test builds: `docs/TESTER_BUILDS.md`); keep this file under 60 lines
 
 ## Security (non-negotiable)
 
