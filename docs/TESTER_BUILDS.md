@@ -31,16 +31,35 @@ Developer Program membership.
    Apple account when asked. EAS creates the certificates and profile.
 3. Share the build link as for Android. A device registered later needs a new build.
 
-## New versions
+## Releases
 
-Run the same build command again and share the new link. Bump `version` in `app.json`
-for releases testers should be able to tell apart. Test data stays on the device
-between installs of the same app, unless the tester uninstalls it.
+Releases come straight from `main`, which PRs and CI keep shippable. There is no
+release branch yet; add `release/x.y` only when a shipped version needs a fix while
+`main` already has unfinished work.
 
-## Before sharing
+1. On an up-to-date `main`, bump `version` in `app.json` (`0.1.0` → `0.2.0` for new
+   features, `0.1.1` for fixes) and merge that as a small PR.
+2. Tag the merge commit and push the tag:
+   `git tag -a v0.2.0 -m "v0.2.0"` then `git push origin v0.2.0`.
+3. Build from that tag, not from a working copy with local changes:
+   `git switch --detach v0.2.0`, run the build command above, then `git switch main`.
+4. Share the new link with a few lines on what changed. Testers install it over the
+   old version; their cards stay on the phone unless they uninstall the app.
 
-- Lint, typecheck, Jest and the Maestro flows pass on the commit being built.
-- The app is offline-only and has no analytics, so testers' cards never leave
-  their phone. Feedback comes from them directly.
+Then a tester's version (shown on the build page on expo.dev) always maps to a tag,
+so a bug report can be checked against the exact code they have.
+
+## Release checklist
+
+- [ ] Lint, typecheck, Jest and all Maestro flows pass on the commit being tagged.
+- [ ] `docs/SECURITY_CHECKLIST.md` gone through for anything new since the last release.
+- [ ] Tried on a phone in light and dark mode.
+- [ ] `version` in `app.json` bumped, merged, and the tag pushed.
+- [ ] Build made from the tag; link shared with a short note of what changed.
+
+## Privacy
+
+The app is offline-only and has no analytics, so testers' cards never leave their
+phone. Feedback comes from them directly.
 
 See Expo's guide: https://docs.expo.dev/tutorial/eas/internal-distribution-builds/
