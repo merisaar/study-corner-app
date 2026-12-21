@@ -16,13 +16,13 @@ import { Button } from '../../ui/Button';
 import { useTheme } from '../../ui/theme';
 import { DeckMenu } from '../decks/DeckMenu';
 import { useDeckList } from '../decks/useDecks';
-import { type DeckCounts, useDeckCounts } from '../review/useDeckCounts';
+import { type DeckCounts, practiceLabel, useDeckCounts } from '../review/useDeckCounts';
 
 export function HomeScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const [decks, reload] = useDeckList();
-  const counts = useDeckCounts();
+  const [counts, reloadCounts] = useDeckCounts();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   // About 70% of the screen width as in the mockup, and never taller than a third of it.
@@ -61,7 +61,12 @@ export function HomeScreen() {
         data={decks}
         keyExtractor={(deck) => deck.id}
         renderItem={({ item }) => (
-          <DeckRow deck={item} counts={counts?.get(item.id)} onDeleted={reload} />
+          <DeckRow
+            deck={item}
+            counts={counts?.get(item.id)}
+            onDeleted={reload}
+            onReset={reloadCounts}
+          />
         )}
         contentContainerStyle={styles.list}
       />
@@ -76,10 +81,12 @@ function DeckRow({
   deck,
   counts,
   onDeleted,
+  onReset,
 }: {
   deck: Deck;
   counts: DeckCounts | undefined;
   onDeleted: () => void;
+  onReset: () => void;
 }) {
   const { colors } = useTheme();
   const router = useRouter();
@@ -90,7 +97,12 @@ function DeckRow({
 
   return (
     <View style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <DeckMenu deck={deck} onDeleted={onDeleted}>
+      <DeckMenu
+        deck={deck}
+        onDeleted={onDeleted}
+        onReset={onReset}
+        practiceLabel={practiceLabel(counts)}
+      >
         {(openMenu) => (
           <Pressable
             accessibilityRole="button"

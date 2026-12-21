@@ -1,6 +1,6 @@
 appId: com.merisaar.studycorner
 ---
-# Review a new card, grade Again so it comes back, then finish the session.
+# Review a new card, grade Again so it comes back, finish the session, then reset progress.
 - launchApp:
     clearState: true
 - tapOn: "Create your first deck"
@@ -32,3 +32,11 @@ appId: com.merisaar.studycorner
 - assertVisible: "0 due · 0 new"
 - tapOn: "Norsk"
 - assertVisible: "All caught up"
+
+- tapOn: "Back to decks"
+- longPressOn: "Norsk"
+- tapOn: "Reset progress"
+- assertVisible: "Reset progress?"
+# The menu has closed, so this is the confirm button.
+- tapOn: "Reset progress"
+- assertVisible: "0 due · 1 new"
