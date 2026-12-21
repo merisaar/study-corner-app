@@ -1,7 +1,15 @@
 import { ValidationError } from '../domain/validation';
 import { createDeck } from './decks';
 import { initDatabase } from './migrations';
-import { createNote, deleteNote, getNote, listNotes, updateNote } from './notes';
+import {
+  createNote,
+  deleteNote,
+  getNote,
+  importNotes,
+  listNotePairs,
+  listNotes,
+  updateNote,
+} from './notes';
 import { listDeckTags } from './tags';
 import { createTestContext, createTestDb, type TestDb } from './testing/testDb';
 import type { RepoContext } from './types';
@@ -210,5 +218,60 @@ describe('deleteNote', () => {
     expect(await cardsOf(note.id)).toEqual([]);
     expect(await count('note_tags')).toBe(1);
     expect(await getNote(ctx, keep.id)).not.toBeNull();
+  });
+});
+
+describe('importNotes', () => {
+  it('adds every note with both cards and its tags, keeping the order', async () => {
+    const added = await importNotes(ctx, deckId, [
+      { front: 'hus', back: 'house', tags: ['A1'] },
+      { front: 'bil', back: 'car', example: 'En rød bil.' },
+    ]);
+
+    expect(added).toBe(2);
+    const notes = await listNotes(ctx, deckId);
+    // Newest first: the second row is 1 ms newer than the first.
+    expect(notes.map((note) => [note.front, note.createdAt])).toEqual([
+      ['bil', 1001],
+      ['hus', 1000],
+    ]);
+    expect(notes[0].example).toBe('En rød bil.');
+    expect(notes[1].tags).toEqual(['A1']);
+    expect(await cardsOf(notes[0].id)).toHaveLength(2);
+    expect(await listDeckTags(ctx, deckId)).toEqual(['A1']);
+  });
+
+  it('adds nothing when one note cannot be stored', async () => {
+    const sameId = { ...ctx, newId: () => '00000000-0000-4000-8000-000000000099' };
+
+    await expect(
+      importNotes(sameId, deckId, [
+        { front: 'hus', back: 'house' },
+        { front: 'bil', back: 'car' },
+      ]),
+    ).rejects.toThrow();
+
+    expect(await listNotes(ctx, deckId)).toEqual([]);
+    expect(await db.getAllAsync('SELECT id FROM cards', [])).toEqual([]);
+  });
+
+  it('rejects the whole import when a row is invalid', async () => {
+    await expect(
+      importNotes(ctx, deckId, [
+        { front: 'hus', back: 'house' },
+        { front: 'bil', back: ' ' },
+      ]),
+    ).rejects.toThrow(ValidationError);
+    expect(await listNotes(ctx, deckId)).toEqual([]);
+  });
+});
+
+describe('listNotePairs', () => {
+  it("lists the deck's fronts and backs", async () => {
+    const other = (await createDeck(ctx, { name: 'Spansk' })).id;
+    await createNote(ctx, deckId, { front: 'hus', back: 'house' });
+    await createNote(ctx, other, { front: 'casa', back: 'house' });
+
+    expect(await listNotePairs(ctx, deckId)).toEqual([{ front: 'hus', back: 'house' }]);
   });
 });

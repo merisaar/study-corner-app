@@ -1,5 +1,5 @@
 import { tagKey } from '../domain/tags';
-import { type NoteInput, validateNote } from '../domain/validation';
+import { type NoteFields, type NoteInput, validateNote } from '../domain/validation';
 import { setNoteTags } from './tags';
 import type { RepoContext, SqlValue } from './types';
 
@@ -71,27 +71,55 @@ export async function createNote(
   deckId: string,
   input: NoteInput,
 ): Promise<Note> {
-  const { db, newId, now } = context;
   const fields = validateNote(input);
-  const time = now();
-  const id = newId();
-
-  await db.withTransactionAsync(async () => {
-    await db.runAsync(
-      `INSERT INTO notes (id, deck_id, front, back, example, note, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, deckId, fields.front, fields.back, fields.example, fields.note, time, time],
-    );
-    for (const direction of CARD_DIRECTIONS) {
-      await db.runAsync(
-        'INSERT INTO cards (id, note_id, direction, due, updated_at) VALUES (?, ?, ?, ?, ?)',
-        [newId(), id, direction, time, time],
-      );
-    }
-    await setNoteTags(context, id, fields.tags);
+  let id = '';
+  await context.db.withTransactionAsync(async () => {
+    id = await insertNote(context, deckId, fields, context.now());
   });
-
   return (await getNote(context, id)) as Note;
+}
+
+/** Inserts a validated note, its two cards and its tags. Call inside a transaction. */
+async function insertNote(
+  context: RepoContext,
+  deckId: string,
+  fields: NoteFields,
+  time: number,
+): Promise<string> {
+  const { db, newId } = context;
+  const id = newId();
+  await db.runAsync(
+    `INSERT INTO notes (id, deck_id, front, back, example, note, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, deckId, fields.front, fields.back, fields.example, fields.note, time, time],
+  );
+  for (const direction of CARD_DIRECTIONS) {
+    await db.runAsync(
+      'INSERT INTO cards (id, note_id, direction, due, updated_at) VALUES (?, ?, ?, ?, ?)',
+      [newId(), id, direction, time, time],
+    );
+  }
+  await setNoteTags(context, id, fields.tags);
+  return id;
+}
+
+/**
+ * Adds many notes in one transaction: all of them or none (SPEC.md §4.4).
+ * Each note is 1 ms newer than the one before, so they keep the paste's order.
+ */
+export async function importNotes(
+  context: RepoContext,
+  deckId: string,
+  inputs: readonly NoteInput[],
+): Promise<number> {
+  const all = inputs.map(validateNote);
+  const start = context.now();
+  await context.db.withTransactionAsync(async () => {
+    for (const [index, fields] of all.entries()) {
+      await insertNote(context, deckId, fields, start + index);
+    }
+  });
+  return all.length;
 }
 
 export async function getNote(context: RepoContext, id: string): Promise<Note | null> {
@@ -150,4 +178,12 @@ export async function updateNote(
 /** Deletes the note together with both of its cards. */
 export async function deleteNote({ db }: RepoContext, id: string): Promise<void> {
   await db.runAsync('DELETE FROM notes WHERE id = ?', [id]);
+}
+
+/** The deck's notes as front/back pairs, for spotting duplicates. */
+export async function listNotePairs(
+  { db }: RepoContext,
+  deckId: string,
+): Promise<{ front: string; back: string }[]> {
+  return db.getAllAsync('SELECT front, back FROM notes WHERE deck_id = ?', [deckId]);
 }
