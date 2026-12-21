@@ -33,6 +33,20 @@
         }
       ],
       "expo-sqlite"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "expo-navigation-bar": {
+        "enforceContrast": false
+      },
+      "eas": {
+        "projectId": "b4c1d6b8-dfcc-47a8-a0e2-822709c60c45"
+      }
+    },
+    "owner": "merisrnn"
   }
 }
