@@ -5,7 +5,8 @@ import { useTheme } from './theme';
 type Props = {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger';
+  /** `dangerOutline`: an outlined button tinted with `danger`, for destructive menu items. */
+  variant?: 'primary' | 'secondary' | 'danger' | 'dangerOutline';
   disabled?: boolean;
   accessibilityHint?: string;
 };
@@ -18,7 +19,9 @@ export function Button({
   accessibilityHint,
 }: Props) {
   const { colors } = useTheme();
-  const filled = variant !== 'secondary';
+  const filled = variant === 'primary' || variant === 'danger';
+  const outline = variant === 'dangerOutline' ? colors.danger : colors.border;
+  const text = variant === 'dangerOutline' ? colors.danger : colors.text;
   const fill = variant === 'danger' ? colors.danger : colors.accentStrong;
 
   return (
@@ -33,16 +36,13 @@ export function Button({
         {
           // Disabled: a soft muted fill with readable muted text, no dark outline.
           backgroundColor: disabled ? colors.surfaceMuted : filled ? fill : colors.surface,
-          borderColor: disabled ? colors.surfaceMuted : filled ? fill : colors.border,
+          borderColor: disabled ? colors.surfaceMuted : filled ? fill : outline,
           opacity: pressed ? 0.8 : 1,
         },
       ]}
     >
       <Text
-        style={[
-          styles.label,
-          { color: disabled ? colors.textMuted : filled ? colors.bg : colors.text },
-        ]}
+        style={[styles.label, { color: disabled ? colors.textMuted : filled ? colors.bg : text }]}
       >
         {label}
       </Text>
