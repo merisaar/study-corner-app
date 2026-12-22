@@ -31,14 +31,14 @@ ever.
 | Phase   | Content                                                                                                                            |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | 1 (MVP) | Decks, notes and cards, FSRS review, tags, paste import, due counts                                                                |
-| 2       | Backup export/import to a single file, card browser with text search, day streak, settings screen, CSV file import, daily reminder |
+| 2       | Backup to one file with restore (merge or replace), card search, day streak, settings screen, CSV file import, daily reminder      |
 | 3       | Audio: device text-to-speech and imported audio files on cards                                                                     |
 | 4       | Phrases and hands-free listening playlists                                                                                         |
 | 5       | Quizzes                                                                                                                            |
 | 6       | Resource links                                                                                                                     |
 | Later   | Optional cloud save, web version, iPhone release, full statistics, share-a-link-into-app                                           |
 
-Only the current phase is built. Later phases are described so the data model leaves room.
+Phase 1 is done and Phase 2 is the current phase. Only the current phase is built. Later phases are described so the data model leaves room.
 
 ## 4. Phase 1 (MVP)
 
@@ -92,15 +92,37 @@ There is no settings screen in the MVP. The theme follows the phone's light or d
 - A deck with no languages set is fully usable.
 - Light and dark themes both render every screen legibly.
 
-## 5. Later phases (outline)
+## 5. Phase 2 and later (outline)
 
-**Phase 2 — Safety and convenience.** Export all data to one file through the system
-share sheet, and import it back (replace all, after confirmation). Card browser with text
-search. Day streak on Home: consecutive local
-calendar days with at least one review, derived from review logs. Settings screen: theme
-override (system / light / dark) and default new cards per day. CSV file import, reusing
-the paste-import parser. Optional daily local notification at a chosen time, sent only if
-cards are due.
+**Phase 2 — Safety and convenience.** Built in this order, one PR each:
+
+1. **Settings screen with backup and restore.** The avatar on Home opens Settings.
+   - _Back up_ is manual. It writes all data to one JSON file with a format version and a
+     date in its name, and opens the system share sheet. Settings shows when the last
+     backup was made. The file is not encrypted, and Settings says so.
+   - _Restore_ lets the user pick a file. The whole file is validated before anything
+     changes, then a preview shows what it holds and the user chooses **Merge** or
+     **Replace everything**, and confirms. Either one runs in a single transaction, so a
+     failure leaves the current data as it was.
+   - _Replace everything_ leaves exactly what is in the file.
+   - _Merge_ keeps decks, notes and cards found in only one place. Where the same item (same
+     id) is in both, the newest change wins, and a tie keeps the app's version. A note's text
+     and tags are decided separately from each card's study progress. Review logs are
+     combined without repeats, and tags are matched by name. A note from the file with the
+     same front and back as a different note in the same deck is skipped. Deletions are not
+     tracked, so merging brings back items deleted after the backup was made; the preview
+     shows how many cards will be added and updated.
+2. **Theme and new cards.** A theme override (system / light / dark), and a default number of
+   new cards per batch (10 to start with) that each deck can override in its deck settings.
+3. **Day streak on Home.** Consecutive local calendar days on which at least one card was
+   reviewed or practised with Practice all. Study days are stored on their own, starting from
+   the days in the existing review logs, so resetting or deleting a deck does not change the
+   streak. Backups include them, and Merge combines them.
+4. **Card search.** Text search across the cards of all decks, opened from Home.
+5. **Daily reminder.** An optional local notification, off by default, at a time chosen in
+   Settings and sent only if cards are due. It may arrive a little late, because the app does
+   not ask for Android's exact alarm permission.
+6. **CSV file import**, reusing the paste-import parser.
 
 **Phase 3 — Audio.** A speak button and optional auto-play on cards using device
 text-to-speech for any side whose deck language is set, with a clear message if the voice
@@ -165,4 +187,4 @@ structured grammar fields, bundled starter content, quizzes that affect scheduli
 
 No network requests in phases 1–6. Cloud save, when added, is opt-in and sends data only
 to the service the user chose. Logs never contain card text, pasted or imported content, raw database
-rows or raw exception payloads.
+rows or raw exception payloads. A backup file leaves the app only when the user shares it.
