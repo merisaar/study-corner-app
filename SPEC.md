@@ -68,7 +68,7 @@ There is no settings screen in the MVP. The theme follows the phone's light or d
 - Once the current queue is finished, **Study more** adds another batch of up to 10 eligible new cards within the same session.
 - **Practice all** goes through every card in a deck in random order, with a single Next button instead of ratings; it does not change scheduling or review logs. It is offered on the caught-up screen and the session summary (with "Doesn't affect your schedule"), and in the deck's ⋯ menu whenever the deck has cards; never on an empty deck or in place of a pending review. Its label is "Practice all" while cards are waiting for review and "Practice this deck" once nothing is left to review.
 - **Reset progress** in a deck's ⋯ menu (after a confirmation) makes every card in the deck new again and deletes its review history. Notes, cards and tags stay.
-- A card that is due again within an hour of being graded (after Again, or a short learning step) comes back later in the same session.
+- Only a card graded Again comes back later in the same session. Hard, Good and Easy move on, even when the next interval is short; such a card is reviewed once it is due.
 - Tapping a deck opens its review session. Home shows each deck's due count and the size of its next new batch.
 - Scheduling uses ts-fsrs defaults (desired retention 0.9). Every grade stores the updated card state and a review log row in one transaction.
 

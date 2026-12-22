@@ -30,6 +30,9 @@ export interface ReviewLogEntry extends CardState {
 
 export type Grade = 1 | 2 | 3 | 4;
 
+/** The Again rating: the card was forgotten. */
+export const AGAIN: Grade = Rating.Again;
+
 /** Rating buttons in display order. */
 export const GRADES: readonly { grade: Grade; label: string }[] = [
   { grade: Rating.Again, label: 'Again' },
