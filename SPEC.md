@@ -112,8 +112,12 @@ There is no settings screen in the MVP. The theme follows the phone's light or d
      same front and back as a different note in the same deck is skipped. Deletions are not
      tracked, so merging brings back items deleted after the backup was made; the preview
      shows how many cards will be added and updated.
-2. **Theme and new cards.** A theme override (system / light / dark), and a default number of
-   new cards per batch (10 to start with) that each deck can override in its deck settings.
+2. **Theme and new cards.** A theme override (system / light / dark) in Settings. The number
+   of new cards per batch (1 to 100) can be changed when editing a deck. It is not shown when
+   adding one, and has no app-wide default: every new deck starts at 10. If the user gets
+   through a full batch of new cards quickly (6 seconds or less per card on average, and no
+   Again) and more new cards are waiting, the session summary mentions that the batch size
+   can be raised in the deck's settings. The timing is not stored.
 3. **Day streak on Home.** Consecutive local calendar days on which at least one card was
    reviewed or practised with Practice all. Study days are stored on their own, starting from
    the days in the existing review logs, so resetting or deleting a deck does not change the
