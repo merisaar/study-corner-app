@@ -25,8 +25,8 @@ export function HomeScreen() {
   const [counts, reloadCounts] = useDeckCounts();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
-  // About 70% of the screen width as in the mockup, and never taller than a third of it.
-  const mascotWidth = Math.min(window.width * 0.7, (window.height / 3) * (800 / 617), 360);
+  // The picture is 4:3: about 85% of the screen width, never taller than 40% of it.
+  const mascotWidth = Math.min(window.width * 0.85, window.height * 0.4 * (4 / 3), 480);
 
   if (decks === undefined) {
     return <View style={[styles.container, { backgroundColor: colors.bg }]} />;
@@ -36,8 +36,8 @@ export function HomeScreen() {
     return (
       <View style={[styles.container, styles.empty, { backgroundColor: colors.bg }]}>
         <Image
-          source={require('../../../assets/mascot.png')}
-          style={[styles.mascot, { width: mascotWidth, height: (mascotWidth * 617) / 800 }]}
+          source={require('../../../assets/bird_sitting.png')}
+          style={[styles.mascot, { width: mascotWidth, height: (mascotWidth * 3) / 4 }]}
           resizeMode="contain"
           accessible={false}
           importantForAccessibility="no"
@@ -58,6 +58,22 @@ export function HomeScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
       <FlatList
+        ListHeaderComponent={
+          <View style={[styles.heading, { paddingTop: insets.top + 32 }]}>
+            <Text accessibilityRole="header" style={[styles.headingText, { color: colors.text }]}>
+              My Decks
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add deck"
+              hitSlop={4}
+              onPress={() => router.push('/decks/new')}
+              style={({ pressed }) => [styles.add, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              <Text style={[styles.addText, { color: colors.text }]}>+</Text>
+            </Pressable>
+          </View>
+        }
         data={decks}
         keyExtractor={(deck) => deck.id}
         renderItem={({ item }) => (
@@ -68,11 +84,8 @@ export function HomeScreen() {
             onReset={reloadCounts}
           />
         )}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingBottom: 20 + insets.bottom }]}
       />
-      <View style={[styles.footer, { paddingBottom: 20 + insets.bottom }]}>
-        <Button label="Add deck" onPress={() => router.push('/decks/new')} />
-      </View>
     </View>
   );
 }
@@ -176,7 +189,25 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '600',
   },
-  footer: {
-    padding: 20,
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: 4,
+  },
+  headingText: {
+    fontSize: 26,
+    fontWeight: '700',
+  },
+  add: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addText: {
+    fontSize: 32,
+    fontWeight: '400',
+    lineHeight: 36,
   },
 });

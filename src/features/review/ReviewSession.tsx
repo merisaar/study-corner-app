@@ -266,7 +266,7 @@ function Resting({
     <View style={styles.resting}>
       <Image
         accessible={false}
-        source={require('../../../assets/mascot.png')}
+        source={require('../../../assets/bird_smiling.png')}
         style={styles.mascot}
         resizeMode="contain"
       />
@@ -312,19 +312,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 20,
   },
   track: {
     flex: 1,
-    height: 6,
-    borderRadius: 3,
+    height: 12,
+    borderRadius: 6,
     overflow: 'hidden',
   },
   fill: {
-    height: 6,
+    height: 12,
+    borderRadius: 6,
   },
   count: {
-    fontSize: 14,
+    fontSize: 16,
+    fontWeight: '600',
   },
   practice: {
     fontSize: 14,
@@ -431,9 +433,10 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 8,
   },
+  // The picture is 4:3.
   mascot: {
-    width: 200,
-    height: 155,
+    width: 260,
+    height: 195,
     marginBottom: 12,
   },
   restTitle: {
