@@ -58,6 +58,22 @@ export function HomeScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
       <FlatList
+        ListHeaderComponent={
+          <View style={[styles.heading, { paddingTop: insets.top + 32 }]}>
+            <Text accessibilityRole="header" style={[styles.headingText, { color: colors.text }]}>
+              My Decks
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add deck"
+              hitSlop={4}
+              onPress={() => router.push('/decks/new')}
+              style={({ pressed }) => [styles.add, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              <Text style={[styles.addText, { color: colors.text }]}>+</Text>
+            </Pressable>
+          </View>
+        }
         data={decks}
         keyExtractor={(deck) => deck.id}
         renderItem={({ item }) => (
@@ -68,11 +84,8 @@ export function HomeScreen() {
             onReset={reloadCounts}
           />
         )}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingBottom: 20 + insets.bottom }]}
       />
-      <View style={[styles.footer, { paddingBottom: 20 + insets.bottom }]}>
-        <Button label="Add deck" onPress={() => router.push('/decks/new')} />
-      </View>
     </View>
   );
 }
@@ -176,7 +189,25 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '600',
   },
-  footer: {
-    padding: 20,
+  heading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: 4,
+  },
+  headingText: {
+    fontSize: 26,
+    fontWeight: '700',
+  },
+  add: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addText: {
+    fontSize: 32,
+    fontWeight: '400',
+    lineHeight: 36,
   },
 });
