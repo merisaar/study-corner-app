@@ -266,7 +266,7 @@ function Resting({
     <View style={styles.resting}>
       <Image
         accessible={false}
-        source={require('../../../assets/mascot.png')}
+        source={require('../../../assets/bird_smiling.png')}
         style={styles.mascot}
         resizeMode="contain"
       />
@@ -431,9 +431,10 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 8,
   },
+  // The picture is 4:3.
   mascot: {
-    width: 200,
-    height: 155,
+    width: 260,
+    height: 195,
     marginBottom: 12,
   },
   restTitle: {

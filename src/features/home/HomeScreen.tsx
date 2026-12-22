@@ -25,8 +25,8 @@ export function HomeScreen() {
   const [counts, reloadCounts] = useDeckCounts();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
-  // About 70% of the screen width as in the mockup, and never taller than a third of it.
-  const mascotWidth = Math.min(window.width * 0.7, (window.height / 3) * (800 / 617), 360);
+  // The picture is 4:3: about 85% of the screen width, never taller than 40% of it.
+  const mascotWidth = Math.min(window.width * 0.85, window.height * 0.4 * (4 / 3), 480);
 
   if (decks === undefined) {
     return <View style={[styles.container, { backgroundColor: colors.bg }]} />;
@@ -36,8 +36,8 @@ export function HomeScreen() {
     return (
       <View style={[styles.container, styles.empty, { backgroundColor: colors.bg }]}>
         <Image
-          source={require('../../../assets/mascot.png')}
-          style={[styles.mascot, { width: mascotWidth, height: (mascotWidth * 617) / 800 }]}
+          source={require('../../../assets/bird_sitting.png')}
+          style={[styles.mascot, { width: mascotWidth, height: (mascotWidth * 3) / 4 }]}
           resizeMode="contain"
           accessible={false}
           importantForAccessibility="no"
