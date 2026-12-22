@@ -312,19 +312,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 20,
   },
   track: {
     flex: 1,
-    height: 6,
-    borderRadius: 3,
+    height: 12,
+    borderRadius: 6,
     overflow: 'hidden',
   },
   fill: {
-    height: 6,
+    height: 12,
+    borderRadius: 6,
   },
   count: {
-    fontSize: 14,
+    fontSize: 16,
+    fontWeight: '600',
   },
   practice: {
     fontSize: 14,

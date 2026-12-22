@@ -32,23 +32,9 @@ export function DeckScreen() {
       <Stack.Screen
         options={{
           title: deck.name,
-          headerTitleAlign: 'center',
-          headerTitle: () => (
-            <View style={styles.headerTitle}>
-              <Text
-                accessibilityRole="header"
-                numberOfLines={1}
-                style={[styles.name, { color: colors.text }]}
-              >
-                {deck.name}
-              </Text>
-              {languages ? (
-                <Text numberOfLines={1} style={[styles.languages, { color: colors.textMuted }]}>
-                  {languages}
-                </Text>
-              ) : null}
-            </View>
-          ),
+          // The deck's name sits in the page, nearer the card, instead of in the header.
+          headerTitle: '',
+          headerBackVisible: true,
           headerRight: () => (
             <DeckMenu
               deck={deck}
@@ -61,6 +47,14 @@ export function DeckScreen() {
           ),
         }}
       />
+      <View style={styles.headerTitle}>
+        <Text accessibilityRole="header" style={[styles.name, { color: colors.text }]}>
+          {deck.name}
+        </Text>
+        {languages ? (
+          <Text style={[styles.languages, { color: colors.textMuted }]}>{languages}</Text>
+        ) : null}
+      </View>
       <ReviewSession key={session.key} deckId={deck.id} practice={session.practice} />
     </View>
   );
@@ -72,10 +66,14 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    gap: 2,
   },
   name: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '600',
+    textAlign: 'center',
   },
   languages: {
     fontSize: 14,
