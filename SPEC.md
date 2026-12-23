@@ -31,11 +31,10 @@ ever.
 | Phase   | Content                                                                                                                            |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | 1 (MVP) | Decks, notes and cards, FSRS review, tags, paste import, due counts                                                                |
-| 2       | Backup to one file with restore (merge or replace), card search, day streak, settings screen, CSV file import, daily reminder      |
-| 3       | Audio: device text-to-speech and imported audio files on cards                                                                     |
-| 4       | Phrases and hands-free listening playlists                                                                                         |
-| 5       | Quizzes                                                                                                                            |
-| 6       | Resource links                                                                                                                     |
+| 2       | Bottom menu, settings, backup and restore, day streak, study across decks, card search, daily reminder, CSV import, links          |
+| 3       | Audio: device text-to-speech, your own audio clips on cards, listening on repeat                                                   |
+| 4       | Quizzes, including listening quizzes                                                                                               |
+| 5       | Phrases and hands-free listening playlists                                                                                         |
 | Later   | Optional cloud save, web version, iPhone release, full statistics, share-a-link-into-app                                           |
 
 Phase 1 is done and Phase 2 is the current phase. Only the current phase is built. Later phases are described so the data model leaves room.
@@ -96,7 +95,12 @@ There is no settings screen in the MVP. The theme follows the phone's light or d
 
 **Phase 2 — Safety and convenience.** Built in this order, one PR each:
 
-1. **Settings screen with backup and restore.** The avatar on Home opens Settings.
+1. **Bottom menu and Nook.** Tabs at the bottom of the main screens, starting with **Decks**
+   (the Home screen) and **Nook** (the mascot and Settings). Each other tab is added together
+   with its feature, never as an empty screen; the final order is Decks, Study, Quizzes, Links,
+   Nook. The menu is hidden during a review session and in forms. Settings starts with a theme
+   override (system / light / dark).
+2. **Backup and restore**, in Settings.
    - _Back up_ is manual. It writes all data to one JSON file with a format version and a
      date in its name, and opens the system share sheet. Settings shows when the last
      backup was made. The file is not encrypted, and Settings says so.
@@ -112,39 +116,55 @@ There is no settings screen in the MVP. The theme follows the phone's light or d
      same front and back as a different note in the same deck is skipped. Deletions are not
      tracked, so merging brings back items deleted after the backup was made; the preview
      shows how many cards will be added and updated.
-2. **Theme and new cards.** A theme override (system / light / dark) in Settings. The number
-   of new cards per batch (1 to 100) can be changed when editing a deck. It is not shown when
-   adding one, and has no app-wide default: every new deck starts at 10. If the user gets
-   through a full batch of new cards quickly (6 seconds or less per card on average, and no
-   Again) and more new cards are waiting, the session summary mentions that the batch size
-   can be raised in the deck's settings. The timing is not stored.
-3. **Day streak on Home.** Consecutive local calendar days on which at least one card was
+3. **New cards per batch.** The number of new cards per batch (1 to 100) can be changed when
+   editing a deck. It is not shown when adding one, and has no app-wide default: every new deck
+   starts at 10. If the user gets through a full batch of new cards quickly (6 seconds or less
+   per card on average, and no Again) and more new cards are waiting, the session summary
+   mentions that the batch size can be raised in the deck's settings. The timing is not stored.
+4. **Day streak on Home.** Consecutive local calendar days on which at least one card was
    reviewed or practised with Practice all. Study days are stored on their own, starting from
    the days in the existing review logs, so resetting or deleting a deck does not change the
    streak. Backups include them, and Merge combines them.
-4. **Card search.** Text search across the cards of all decks, opened from Home.
-5. **Daily reminder.** An optional local notification, off by default, at a time chosen in
+5. **Study tab.** One review session with the due cards of several decks, oldest due first. It
+   serves no new cards; those start from their own deck. Languages are never mixed: decks are
+   grouped by their pair of languages, whichever side each is on, and decks with no language
+   form their own group. If one group has due cards the session starts straight away; if several
+   do, the user first picks one from a list with the due count of each.
+6. **Card search.** Text search across the cards of all decks, opened from Home.
+7. **Daily reminder.** An optional local notification, off by default, at a time chosen in
    Settings and sent only if cards are due. It may arrive a little late, because the app does
    not ask for Android's exact alarm permission.
-6. **CSV file import**, reusing the paste-import parser.
+8. **CSV file import**, reusing the paste-import parser.
+9. **Links tab.** Saved links with a title, URL, optional note and tags, which can be added,
+   edited and deleted. A link opens in the phone's browser. Backups include links.
 
 **Phase 3 — Audio.** A speak button and optional auto-play on cards using device
 text-to-speech for any side whose deck language is set, with a clear message if the voice
 is not installed. Norwegian (`nb-NO`) is the first voice supported and verified on a
 real device.
-An imported audio file (mp3/m4a) can be attached to a note and takes priority over
-text-to-speech. Audio-first cards: the prompt is audio only.
+The user's own audio clip (mp3/m4a) can be attached to either side of a note and takes
+priority over text-to-speech. Clips are short, one per word or sentence, and are cut before
+they are added; the app has no cutting tool. Audio-first cards: the prompt is audio only.
+Listen on repeat: one card or a whole deck, while the app is open.
+From this phase backups must include the audio clips, so the backup format gets a new version
+that can still read older files.
 
-**Phase 4 — Phrases.** Phrases (text, translation, optional audio) grouped into playlists.
-Hands-free player: phrase audio, pause, translation, with repeat and adjustable
-pause length. Any phrase can be converted into a note. Background playback will likely
-need a development build instead of Expo Go.
+**Phase 4 — Quizzes.** Built from a deck. Listening quizzes use a card's own clip, or
+text-to-speech when it has none:
 
-**Phase 5 — Quizzes.** Built from a deck or playlist: multiple choice (distractors from the
-same deck), type the answer (lenient on case and punctuation), listening quiz, matching
+- _Hear it, pick the right translation_, with the wrong answers taken from the same deck.
+- _Hear it, type it_: checks the spelling against the card's text, lenient on case and
+  punctuation but not on letters such as æ, ø and å.
+- _See it, say it_: the user says the word aloud, hears the correct audio and marks
+  themselves. The app does not record or judge pronunciation.
+
+Text quizzes: multiple choice (wrong answers from the same deck), type the answer, matching
 pairs. Quizzes keep their own scores and never change FSRS scheduling.
 
-**Phase 6 — Resource links.** Title, URL, optional note, tags. Opens in the browser.
+**Phase 5 — Phrases.** Phrases (text, translation, optional audio) grouped into playlists.
+Hands-free player: phrase audio, pause, translation, with repeat and adjustable
+pause length. Any phrase can be converted into a note, and quizzes can also be built from a
+playlist. Background playback will likely need a development build instead of Expo Go.
 
 **Later — Cloud save and web.** Both are optional and off by default; the app stays fully
 usable offline without them.
@@ -156,7 +176,7 @@ usable offline without them.
   separate storage, so the web version is mainly useful once cloud save exists.
 - The service behind cloud save (own backend or a hosted one) is not decided yet.
 
-To keep both possible, phases 1–6 follow these constraints:
+To keep both possible, phases 1–5 follow these constraints:
 
 - IDs are UUIDs generated on the device, never auto-increment numbers.
 - Every table whose rows can change carries `updated_at`; `review_logs` is append-only.
@@ -179,7 +199,7 @@ IDs are UUID strings. Timestamps are integer epoch milliseconds in UTC.
 - `note_tags`: note_id, tag_id
 
 Schema changes are numbered migrations tracked with `PRAGMA user_version`. Later phases
-add tables (settings, media, phrases, playlists, quiz results, resources) without
+add tables (settings, media, phrases, playlists, quiz results, links) without
 reshaping these.
 
 ## 7. Non-goals
@@ -189,6 +209,6 @@ structured grammar fields, bundled starter content, quizzes that affect scheduli
 
 ## 8. Privacy and logging
 
-No network requests in phases 1–6. Cloud save, when added, is opt-in and sends data only
+No network requests in phases 1–5. Cloud save, when added, is opt-in and sends data only
 to the service the user chose. Logs never contain card text, pasted or imported content, raw database
 rows or raw exception payloads. A backup file leaves the app only when the user shares it.

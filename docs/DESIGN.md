@@ -36,7 +36,7 @@ Muted colors, always paired with a text label and next interval (`+1m`, `+12h`, 
 - **Cards:** `16px` radius (`20px` for flashcards), `1px` `border`, flat or minimal shadow, `16–20px` padding.
 - **Buttons:** Pill or `14px` radius with clear pressed states.
 - **Audio Player:** Minimal inline waveform bar with a play/pause button on audio cards.
-- **Bottom Tabs (later phase):** 5 line icons with short labels — **Decks**, **Study**, **Quizzes**, **Links**, **Nook**.
+- **Bottom Tabs (from Phase 2):** line icons with short labels — **Decks**, **Study**, **Quizzes**, **Links**, **Nook**. Each tab appears once its feature exists; hide the tabs during review and in forms.
 
 ## Visual Reference
 
