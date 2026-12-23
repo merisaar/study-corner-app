@@ -31,7 +31,7 @@ ever.
 | Phase   | Content                                                                                                                            |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | 1 (MVP) | Decks, notes and cards, FSRS review, tags, paste import, due counts                                                                |
-| 2       | Bottom menu, settings, backup and restore, day streak, study across decks, card search, daily reminder, CSV import, links          |
+| 2       | Bottom menu, backup and restore, settings, streak, Spanish, study across decks, card search, reminder, CSV import, links           |
 | 3       | Audio: device text-to-speech, your own audio clips on cards, listening on repeat                                                   |
 | 4       | Quizzes, including listening quizzes                                                                                               |
 | 5       | Phrases and hands-free listening playlists                                                                                         |
@@ -95,12 +95,11 @@ There is no settings screen in the MVP. The theme follows the phone's light or d
 
 **Phase 2 — Safety and convenience.** Built in this order, one PR each:
 
-1. **Bottom menu and Nook.** Tabs at the bottom of the main screens, starting with **Decks**
-   (the Home screen) and **Nook** (the mascot and Settings). Each other tab is added together
-   with its feature, never as an empty screen; the final order is Decks, Study, Quizzes, Links,
-   Nook. The menu is hidden during a review session and in forms. Settings starts with a theme
-   override (system / light / dark).
-2. **Backup and restore**, in Settings.
+1. **Backup and restore, in the new Nook tab.** The bottom menu arrives with this first view.
+   - _Bottom menu_: tabs at the bottom of the main screens, starting with **Decks** (the Home
+     screen) and **Nook** (the mascot and Settings). Each other tab is added together with its
+     feature, never as an empty screen; the final order is Decks, Study, Quizzes, Links, Nook.
+     The menu is hidden during a review session and in forms.
    - _Back up_ is manual. It writes all data to one JSON file with a format version and a
      date in its name, and opens the system share sheet. Settings shows when the last
      backup was made. The file is not encrypted, and Settings says so.
@@ -116,15 +115,16 @@ There is no settings screen in the MVP. The theme follows the phone's light or d
      same front and back as a different note in the same deck is skipped. Deletions are not
      tracked, so merging brings back items deleted after the backup was made; the preview
      shows how many cards will be added and updated.
-3. **New cards per batch.** The number of new cards per batch (1 to 100) can be changed when
-   editing a deck. It is not shown when adding one, and has no app-wide default: every new deck
-   starts at 10. If the user gets through a full batch of new cards quickly (6 seconds or less
+2. **Theme and new cards per batch.** Settings gets a theme override (system / light / dark).
+   The number of new cards per batch (1 to 100) can be changed when editing a deck. It is not
+   shown when adding one, and has no app-wide default: every new deck starts at 10. If the user gets through a full batch of new cards quickly (6 seconds or less
    per card on average, and no Again) and more new cards are waiting, the session summary
    mentions that the batch size can be raised in the deck's settings. The timing is not stored.
-4. **Day streak on Home.** Consecutive local calendar days on which at least one card was
+3. **Day streak on Home.** Consecutive local calendar days on which at least one card was
    reviewed or practised with Practice all. Study days are stored on their own, starting from
    the days in the existing review logs, so resetting or deleting a deck does not change the
    streak. Backups include them, and Merge combines them.
+4. **Spanish** in the deck language list. Other languages are added later in the same way.
 5. **Study tab.** One review session with the due cards of several decks, oldest due first. It
    serves no new cards; those start from their own deck. Languages are never mixed: decks are
    grouped by their pair of languages, whichever side each is on, and decks with no language
